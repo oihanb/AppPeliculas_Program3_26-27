@@ -5,12 +5,16 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Base64;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+
+import domain.Rol;
+import domain.Usuario;
 
 public final class UsuarioDAO {
     private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -47,37 +51,65 @@ public final class UsuarioDAO {
         return nombre;
     }
 
-    public String autenticar(String nombre, char[] contrasena) throws SQLException {
+    public Usuario autenticar(String nombre, char[] contrasena) throws SQLException {
         nombre = nombre.trim();
         if (nombre.isEmpty() || contrasena.length == 0) {
             throw new IllegalArgumentException("Introduce el usuario y la contraseña.");
         }
-        String sql = "SELECT username, contrasena_hash FROM usuario WHERE username = ?";
+        String sql = """
+                SELECT id, username, email, rol, saldo_centimos, fecha_alta, contrasena_hash
+                FROM usuario WHERE username = ?
+                """;
         try (Connection con = GestorBD.conectar(); PreparedStatement pst = con.prepareStatement(sql)) {
             pst.setString(1, nombre);
-            try (var resultado = pst.executeQuery()) {
+            try (ResultSet resultado = pst.executeQuery()) {
                 if (resultado.next() && verificar(contrasena, resultado.getString("contrasena_hash"))) {
-                    return resultado.getString("username");
+                    return new Usuario(resultado.getInt("id"), resultado.getString("username"),
+                            resultado.getString("email"), Rol.valueOf(resultado.getString("rol")),
+                            resultado.getLong("saldo_centimos") / 100.0,
+                            LocalDate.parse(resultado.getString("fecha_alta")));
                 }
             }
         }
         throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
     }
 
+    public double recargarSaldo(Usuario usuario, long centimos) throws SQLException {
+        if (centimos <= 0) {
+            throw new IllegalArgumentException("La recarga debe ser mayor que cero.");
+        }
+        String sql = """
+                UPDATE usuario SET saldo_centimos = saldo_centimos + ?
+                WHERE id = ? AND saldo_centimos <= ?
+                RETURNING saldo_centimos
+                """;
+        try (Connection con = GestorBD.conectar(); PreparedStatement pst = con.prepareStatement(sql)) {
+            pst.setLong(1, centimos);
+            pst.setInt(2, usuario.getId());
+            pst.setLong(3, Long.MAX_VALUE - centimos);
+            try (ResultSet resultado = pst.executeQuery()) {
+                if (!resultado.next()) {
+                    throw new IllegalArgumentException("La cuenta no existe o la recarga supera el saldo máximo.");
+                }
+                return resultado.getLong("saldo_centimos") / 100.0;
+            }
+        }
+    }
+
     static String crearHash(char[] contrasena) {
         byte[] sal = new byte[16];
         ALEATORIO.nextBytes(sal);
-        var codificador = Base64.getEncoder();
+        Base64.Encoder codificador = Base64.getEncoder();
         return codificador.encodeToString(sal) + ":" +
                 codificador.encodeToString(derivar(contrasena, sal));
     }
 
     private static boolean verificar(char[] contrasena, String valor) {
-        var partes = valor.split(":", -1);
+        String[] partes = valor.split(":", -1);
         if (partes.length != 2) {
             return false;
         }
-        var decodificador = Base64.getDecoder();
+        Base64.Decoder decodificador = Base64.getDecoder();
         try {
             byte[] sal = decodificador.decode(partes[0]);
             byte[] hash = decodificador.decode(partes[1]);
@@ -89,7 +121,7 @@ public final class UsuarioDAO {
     }
 
     private static byte[] derivar(char[] contrasena, byte[] sal) {
-        var especificacion = new PBEKeySpec(contrasena, sal, ITERACIONES, 256);
+        PBEKeySpec especificacion = new PBEKeySpec(contrasena, sal, ITERACIONES, 256);
         try {
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                     .generateSecret(especificacion).getEncoded();

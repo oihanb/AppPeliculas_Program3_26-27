@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -94,7 +95,7 @@ public final class GestorBD {
                     ) STRICT
                     """);
                 int version;
-                try (var resultado = st.executeQuery("PRAGMA user_version")) {
+                try (ResultSet resultado = st.executeQuery("PRAGMA user_version")) {
                     if (!resultado.next()) {
                         throw new SQLException("No se pudo leer la versión de la base de datos.");
                     }

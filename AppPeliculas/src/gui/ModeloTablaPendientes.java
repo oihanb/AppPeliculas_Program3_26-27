@@ -1,24 +1,29 @@
 package gui;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.time.LocalDateTime;
 
 import javax.swing.table.DefaultTableModel;
 
-import db.GestorDatos;
+import domain.Compra;
 import domain.Pelicula;
-import domain.Usuario;
+import domain.Transaccion;
 
 public class ModeloTablaPendientes extends DefaultTableModel {
 	private static final long serialVersionUID = 1L;
 
-	private List<String> lTitulos = Arrays.asList("TÍTULO", "DURACIÓN", "¿LA PUEDO VER?");
+	private List<String> lTitulos = Arrays.asList("TÍTULO", "DURACIÓN", "¿LA PUEDO VER?", "PRIORIDAD");
 	private List<Pelicula> lPeliculas;
-	private Usuario usuario;
+	private List<Transaccion> transacciones;
+	private Map<Pelicula, Integer> prioridades;
 
-	public ModeloTablaPendientes(List<Pelicula> l, Usuario u) {
-		this.lPeliculas = l;
-		this.usuario = u;
+	public ModeloTablaPendientes(Map<Pelicula, Integer> pendientes, List<Transaccion> transacciones) {
+		this.lPeliculas = new ArrayList<>(pendientes.keySet());
+		this.prioridades = pendientes;
+		this.transacciones = transacciones;
 	}
 
 	@Override
@@ -53,12 +58,19 @@ public class ModeloTablaPendientes extends DefaultTableModel {
 		case 1:
 			return p.getDuracionTexto();
 		case 2:
-			// comprada, alquilada o null
-			String como = GestorDatos.comoPuedeVer(usuario, p);
-			if (como == null) {
-				return "No";
+			LocalDateTime ahora = LocalDateTime.now();
+			boolean alquilada = false;
+			for (Transaccion transaccion : transacciones) {
+				if (transaccion.getPelicula().getId() == p.getId() && transaccion.permiteVer(ahora)) {
+					if (transaccion instanceof Compra) {
+						return "Sí (comprada)";
+					}
+					alquilada = true;
+				}
 			}
-			return "Sí (" + como.toLowerCase() + ")";
+			return alquilada ? "Sí (alquilada)" : "No";
+		case 3:
+			return getPrioridad(row);
 		default:
 			return null;
 		}
@@ -66,5 +78,9 @@ public class ModeloTablaPendientes extends DefaultTableModel {
 
 	public Pelicula getPelicula(int row) {
 		return lPeliculas.get(row);
+	}
+
+	public int getPrioridad(int row) {
+		return prioridades.get(getPelicula(row));
 	}
 }

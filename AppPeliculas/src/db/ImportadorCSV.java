@@ -39,7 +39,7 @@ final class ImportadorCSV {
                     WHERE titulo IN (?, ?) AND director = ? AND anyo = ?
                 )
                 """;
-        var archivo = DATOS.resolve("peliculas.csv");
+        Path archivo = DATOS.resolve("peliculas.csv");
         List<String> lineas = leerCSV(archivo, CABECERA_PELICULAS);
         try (PreparedStatement pst = con.prepareStatement(sql)) {
             for (int i = 1; i < lineas.size(); i++) {
@@ -80,7 +80,7 @@ final class ImportadorCSV {
                 """;
 
 
-        var archivo = DATOS.resolve("usuarios.csv");
+        Path archivo = DATOS.resolve("usuarios.csv");
         List<String> lineas = leerCSV(archivo, CABECERA_USUARIOS);
         try (PreparedStatement pst = con.prepareStatement(sql)) {
             for (int i = 1; i < lineas.size(); i++) {

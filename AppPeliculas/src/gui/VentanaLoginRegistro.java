@@ -27,6 +27,7 @@ import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
 import db.UsuarioDAO;
+import domain.Usuario;
 
 public final class VentanaLoginRegistro extends JFrame {
 	private static final long serialVersionUID = 1L;
@@ -62,7 +63,7 @@ public final class VentanaLoginRegistro extends JFrame {
 		entrar.addActionListener(e -> {
 			char[] password = passw.getPassword();
 
-			String autenticado;
+			Usuario autenticado;
 			
 			try {
 				autenticado = this.usuarioDAO.autenticar(usuario.getText(), password);
@@ -78,8 +79,7 @@ public final class VentanaLoginRegistro extends JFrame {
 			}
 			
 			dispose();
-			JOptionPane.showMessageDialog(null, "Sesión iniciada como " + autenticado,
-					"AppPeliculas", JOptionPane.INFORMATION_MESSAGE);
+			new VentanaMenuPrincipal(autenticado);
 		});
 		
 		registro.addActionListener(e -> mostrarRegistro(usuario.getText()));

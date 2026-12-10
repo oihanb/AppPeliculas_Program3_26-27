@@ -16,16 +16,21 @@ public class Usuario {
 	
 	public Usuario(int id, String username, String contrasena, String email, Rol rol, double saldo,
 			LocalDate fechaAlta) {
-		if(username == null || username.isBlank()) {
-			throw new IllegalArgumentException("el nombre de usuario es obligatorio");
-		}
+		this(id, username, email, rol, saldo, fechaAlta);
 		if(contrasena == null || contrasena.length() < 4) {
 			throw new IllegalArgumentException("la contraseña debe tener al menos 4 caracteres");
+		}
+		this.contrasena = contrasena;
+	}
+
+	// El usuario de la sesión contiene sus datos de perfil.
+	public Usuario(int id, String username, String email, Rol rol, double saldo, LocalDate fechaAlta) {
+		if(username == null || username.isBlank()) {
+			throw new IllegalArgumentException("el nombre de usuario es obligatorio");
 		}
 		
 		this.id = id;
 		this.username = username.trim();
-		this.contrasena = contrasena;
 		this.email = email;
 		this.rol = rol; // rev
 		this.saldo = saldo;
@@ -55,6 +60,10 @@ public class Usuario {
 
 	public double getSaldo() {
 		return saldo;
+	}
+
+	public void setSaldo(double saldo) {
+		this.saldo = saldo;
 	}
 
 	public LocalDate getFechaAlta() {

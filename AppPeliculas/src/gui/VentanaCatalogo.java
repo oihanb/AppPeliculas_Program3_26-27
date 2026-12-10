@@ -7,8 +7,9 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -20,13 +21,14 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.SwingWorker;
+import javax.swing.SwingUtilities;
 
+import db.EntradaListaDAO;
 import db.GestorBD;
-import db.GestorDatos;
 import db.PeliculaDAO;
 import domain.Genero;
 import domain.Pelicula;
+import domain.TipoLista;
 import domain.Usuario;
 
 public class VentanaCatalogo extends JFrame {
@@ -91,6 +93,14 @@ public class VentanaCatalogo extends JFrame {
 		btnVerFicha = new JButton("Ver ficha");
 		btnVerFicha.setBackground(AMARILLO);
 		btnVerFicha.setEnabled(false);
+		JButton btnGuardar = new JButton("Guardar en Mi lista");
+		JButton btnPendientes = new JButton("Añadir a Pendientes");
+		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		acciones.add(btnGuardar);
+		acciones.add(btnPendientes);
+		acciones.add(btnVerFicha);
+		btnGuardar.addActionListener(e -> agregarALista(TipoLista.GUARDADAS));
+		btnPendientes.addActionListener(e -> agregarALista(TipoLista.PENDIENTES));
 
 		// comp a paneles
 		pArriba.add(btnVolver);
@@ -101,7 +111,7 @@ public class VentanaCatalogo extends JFrame {
 		pFiltros.add(cbGenero);
 		add(scroll, BorderLayout.CENTER);
 		pSur.add(lblResumen, BorderLayout.WEST);
-		pSur.add(btnVerFicha, BorderLayout.EAST);
+		pSur.add(acciones, BorderLayout.EAST);
 		
 		//listeners
 		btnVolver.addActionListener(new ActionListener() {
@@ -130,43 +140,48 @@ public class VentanaCatalogo extends JFrame {
 		cargarCatalogo();
 	}
 
+	private void agregarALista(TipoLista tipo) {
+		int fila = tabla.getSelectedRow();
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Selecciona una película de la tabla.");
+			return;
+		}
+		Pelicula pelicula = modelo.getPelicula(tabla.convertRowIndexToModel(fila));
+		try {
+			boolean agregada = new EntradaListaDAO().agregar(usuario, pelicula, tipo);
+			JOptionPane.showMessageDialog(this,
+					agregada ? "Película añadida." : "La película ya está en esa lista.");
+		} catch (SQLException ex) {
+			JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de base de datos", JOptionPane.ERROR_MESSAGE);
+		}
+	}
 
 	private void cargarCatalogo() {
-		new SwingWorker<Map<Pelicula, Double>, Void>() {
-			@Override
-			protected Map<Pelicula, Double> doInBackground() throws Exception {
+		Thread hilo = new Thread(() -> {
+			Map<Pelicula, Double> peliculas;
+			try {
 				GestorBD.inicializar();
-				return new PeliculaDAO().listarCatalogo();
+				peliculas = new PeliculaDAO().listarCatalogo();
+			} catch (IOException | SQLException | RuntimeException ex) {
+				SwingUtilities.invokeLater(() -> {
+					if (isDisplayable()) {
+						lblResumen.setText("Catálogo no disponible");
+						JOptionPane.showMessageDialog(this, "No se pudo cargar el catálogo. " + ex.getMessage(),
+								"Error de base de datos", JOptionPane.ERROR_MESSAGE);
+					}
+				});
+				return;
 			}
-
-			@Override
-			protected void done() {
-				try {
-					var peliculas = get();
+			SwingUtilities.invokeLater(() -> {
+				if (isDisplayable()) {
 					modelo = new ModeloTablaCatalogo(peliculas);
 					tabla.setModel(modelo);
 					lblResumen.setText(peliculas.size() + " películas");
 					btnVerFicha.setEnabled(!peliculas.isEmpty());
-				} catch (InterruptedException ex) {
-					Thread.currentThread().interrupt();
-					lblResumen.setText("Carga interrumpida");
-				} catch (ExecutionException ex) {
-					lblResumen.setText("Catálogo no disponible");
-					if (isDisplayable()) {
-						JOptionPane.showMessageDialog(VentanaCatalogo.this,
-								"No se pudo cargar el catálogo. " + ex.getCause().getMessage(),
-								"Error de base de datos", JOptionPane.ERROR_MESSAGE);
-					}
 				}
-			}
-		}.execute();
+			});
+		}, "carga-catalogo");
+		hilo.start();
 	}
 
-	public static void main(String[] args) {
-		GestorDatos.cargarDatos();
-		Usuario u = GestorDatos.login("usuario", "1234");
-		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
-		menu.setVisible(false);
-		new VentanaCatalogo(menu);
-	}
 }
