@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public final class GestorBD {
     private static final Path ARCHIVO = Path.of("resources", "db", "app_peliculas.db");
@@ -14,26 +15,26 @@ public final class GestorBD {
     }
 
     public static Connection conectar() throws SQLException {
-        var conexion = DriverManager.getConnection("jdbc:sqlite:" + ARCHIVO.toAbsolutePath());
-        try (var sentencia = conexion.createStatement()) {
-            sentencia.execute("PRAGMA foreign_keys = ON");
+        Connection con = DriverManager.getConnection("jdbc:sqlite:" + ARCHIVO.toAbsolutePath());
+        try (Statement st = con.createStatement()) {
+            st.execute("PRAGMA foreign_keys = ON");
         } catch (SQLException error) {
             try {
-                conexion.close();
+                con.close();
             } catch (SQLException errorCierre) {
                 error.addSuppressed(errorCierre);
             }
             throw error;
         }
-        return conexion;
+        return con;
     }
 
     public static void inicializar() throws IOException, SQLException {
         Files.createDirectories(ARCHIVO.getParent());
-        try (var conexion = conectar(); var sql = conexion.createStatement()) {
-            conexion.setAutoCommit(false);
+        try (Connection con = conectar(); Statement st = con.createStatement()) {
+            con.setAutoCommit(false);
             try {
-                sql.executeUpdate("""
+                st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS usuario (
                         id INTEGER PRIMARY KEY,
                         username TEXT NOT NULL UNIQUE,
@@ -44,7 +45,7 @@ public final class GestorBD {
                         fecha_alta TEXT NOT NULL
                     ) STRICT
                     """);
-                sql.executeUpdate("""
+                st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS pelicula (
                         id INTEGER PRIMARY KEY,
                         titulo TEXT NOT NULL,
@@ -57,7 +58,7 @@ public final class GestorBD {
                         precio_alquiler_centimos INTEGER NOT NULL CHECK (precio_alquiler_centimos >= 0)
                     ) STRICT
                     """);
-                sql.executeUpdate("""
+                st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS entrada_lista (
                         usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
                         pelicula_id INTEGER NOT NULL REFERENCES pelicula(id) ON DELETE CASCADE,
@@ -67,7 +68,7 @@ public final class GestorBD {
                         PRIMARY KEY (usuario_id, pelicula_id, tipo)
                     ) STRICT
                     """);
-                sql.executeUpdate("""
+                st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS valoracion (
                         usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
                         pelicula_id INTEGER NOT NULL REFERENCES pelicula(id) ON DELETE CASCADE,
@@ -77,7 +78,7 @@ public final class GestorBD {
                         PRIMARY KEY (usuario_id, pelicula_id)
                     ) STRICT
                     """);
-                sql.executeUpdate("""
+                st.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS transaccion (
                         id INTEGER PRIMARY KEY,
                         usuario_id INTEGER NOT NULL REFERENCES usuario(id),
@@ -93,30 +94,26 @@ public final class GestorBD {
                     ) STRICT
                     """);
                 int version;
-                try (var resultado = sql.executeQuery("PRAGMA user_version")) {
+                try (var resultado = st.executeQuery("PRAGMA user_version")) {
                     if (!resultado.next()) {
                         throw new SQLException("No se pudo leer la versión de la base de datos.");
                     }
                     version = resultado.getInt(1);
+
                 }
-                if (version == 0) {
-                    sql.executeUpdate("""
-                        INSERT INTO pelicula (titulo, director, anyo, duracion_min, genero, sinopsis,
-                                             precio_compra_centimos, precio_alquiler_centimos)
-                        VALUES ('Interestelar', 'Christopher Nolan', 2014, 169, 'CIENCIA_FICCION',
-                                'Una expedición busca un nuevo hogar para la humanidad.', 999, 299),
-                               ('El viaje de Chihiro', 'Hayao Miyazaki', 2001, 125, 'ANIMACION',
-                                'Una niña debe encontrar el camino de vuelta desde el mundo de los espíritus.', 799, 199)
-                        """);
-                    sql.execute("PRAGMA user_version = 1");
+                if (version < 2) {
+                    ImportadorCSV.importar(con);
+                    st.execute("PRAGMA user_version = 2");
                 }
-                conexion.commit();
-            } catch (SQLException error) {
+
+
+                con.commit();
+            } catch (SQLException | IOException error) {
                 try {
-                    conexion.rollback();
+                    con.rollback();
                 } catch (SQLException errorRollback) {
                     error.addSuppressed(errorRollback);
-                }
+               }
                 throw error;
             }
         }

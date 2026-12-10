@@ -1,29 +1,34 @@
 package gui;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.table.DefaultTableModel;
 
-import db.GestorDatos;
 import domain.Pelicula;
 
 public class ModeloTablaCatalogo extends DefaultTableModel {
 	private static final long serialVersionUID = 1L;
 
 	private List<String> lTitulos = Arrays.asList("TÍTULO", "GÉNERO", "AÑO", "DURACIÓN", "NOTA");
-	private List<Pelicula> lPeliculas;
+	private final List<Pelicula> lPeliculas;
+	private final Map<Pelicula, Double> notasMedias;
 
-	public ModeloTablaCatalogo(List<Pelicula> l) {
-		this.lPeliculas = l;
+
+
+	public ModeloTablaCatalogo(Map<Pelicula, Double> catalogo) {
+		this.lPeliculas = new ArrayList<>(catalogo.keySet());
+		this.notasMedias = catalogo;
 	}
 
 	@Override
 	public int getRowCount() {
 		if (lPeliculas == null) {
 			return 0;
+
 		}
-		//una fila x peli
 		return lPeliculas.size();
 	}
 
@@ -42,9 +47,11 @@ public class ModeloTablaCatalogo extends DefaultTableModel {
 		return false;
 	}
 
+
+
 	@Override
 	public Object getValueAt(int row, int column) {
-		Pelicula p = lPeliculas.get(row);
+		Pelicula p = getPelicula(row);
 		switch (column) {
 		case 0:
 			return p.getTitulo();
@@ -55,13 +62,12 @@ public class ModeloTablaCatalogo extends DefaultTableModel {
 		case 3:
 			return p.getDuracionTexto();
 		case 4:
-			return GestorDatos.getNotaMedia(p);
+			return notasMedias.get(p);
 		default:
 			return null;
 		}
 	}
 
-	// la peli que hay en la fila
 	public Pelicula getPelicula(int row) {
 		return lPeliculas.get(row);
 	}

@@ -7,6 +7,8 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -18,8 +20,11 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 
+import db.GestorBD;
 import db.GestorDatos;
+import db.PeliculaDAO;
 import domain.Genero;
 import domain.Pelicula;
 import domain.Usuario;
@@ -37,7 +42,7 @@ public class VentanaCatalogo extends JFrame {
 	private JTextField txtBuscar;
 	private JComboBox<String> cbGenero;
 
-	// attr de la tabla
+
 	private ModeloTablaCatalogo modelo;
 	private JTable tabla;
 	private JScrollPane scroll;
@@ -78,13 +83,14 @@ public class VentanaCatalogo extends JFrame {
 			cbGenero.addItem(g.toString());
 		}
 
-		modelo = new ModeloTablaCatalogo(GestorDatos.getPeliculas());
+		modelo = new ModeloTablaCatalogo(Map.of());
 		tabla = new JTable(modelo);
 		scroll = new JScrollPane(tabla);
 
-		lblResumen = new JLabel(GestorDatos.getPeliculas().size() + " películas");
+		lblResumen = new JLabel("Cargando catálogo…");
 		btnVerFicha = new JButton("Ver ficha");
 		btnVerFicha.setBackground(AMARILLO);
+		btnVerFicha.setEnabled(false);
 
 		// comp a paneles
 		pArriba.add(btnVolver);
@@ -121,6 +127,39 @@ public class VentanaCatalogo extends JFrame {
 		});
 
 		setVisible(true);
+		cargarCatalogo();
+	}
+
+
+	private void cargarCatalogo() {
+		new SwingWorker<Map<Pelicula, Double>, Void>() {
+			@Override
+			protected Map<Pelicula, Double> doInBackground() throws Exception {
+				GestorBD.inicializar();
+				return new PeliculaDAO().listarCatalogo();
+			}
+
+			@Override
+			protected void done() {
+				try {
+					var peliculas = get();
+					modelo = new ModeloTablaCatalogo(peliculas);
+					tabla.setModel(modelo);
+					lblResumen.setText(peliculas.size() + " películas");
+					btnVerFicha.setEnabled(!peliculas.isEmpty());
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					lblResumen.setText("Carga interrumpida");
+				} catch (ExecutionException ex) {
+					lblResumen.setText("Catálogo no disponible");
+					if (isDisplayable()) {
+						JOptionPane.showMessageDialog(VentanaCatalogo.this,
+								"No se pudo cargar el catálogo. " + ex.getCause().getMessage(),
+								"Error de base de datos", JOptionPane.ERROR_MESSAGE);
+					}
+				}
+			}
+		}.execute();
 	}
 
 	public static void main(String[] args) {
