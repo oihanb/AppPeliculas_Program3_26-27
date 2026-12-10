@@ -2,16 +2,17 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.LayoutManager;
-import java.time.LocalDate;
+import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -25,14 +26,13 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
-import domain.Rol;
-import domain.Usuario;
+import db.UsuarioDAO;
 
 public final class VentanaLoginRegistro extends JFrame {
 	private static final long serialVersionUID = 1L;
 	private static final Color AMARILLO = new Color(255, 241, 181);
-	private final transient Map<String, Usuario> cuentasDemo = new HashMap<>();
-	private int siguienteId = 1;
+	private static final Logger LOG = Logger.getLogger(VentanaLoginRegistro.class.getName());
+	private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
 	
 	
@@ -61,10 +61,14 @@ public final class VentanaLoginRegistro extends JFrame {
 		
 		entrar.addActionListener(e -> {
 			char[] password = passw.getPassword();
-			Usuario autenticado;
+
+			String autenticado;
 			
 			try {
-				autenticado = autenticar(usuario.getText(), new String(password));
+				autenticado = this.usuarioDAO.autenticar(usuario.getText(), password);
+			} catch (SQLException ex) {
+				mostrarErrorBD(this, "iniciar sesión", ex);
+				return;
 			} catch (IllegalArgumentException ex) {
 				mostrarError(ex);
 				return;
@@ -74,7 +78,7 @@ public final class VentanaLoginRegistro extends JFrame {
 			}
 			
 			dispose();
-			JOptionPane.showMessageDialog(null, "Sesión iniciada como " + autenticado.getUsername(),
+			JOptionPane.showMessageDialog(null, "Sesión iniciada como " + autenticado,
 					"AppPeliculas", JOptionPane.INFORMATION_MESSAGE);
 		});
 		
@@ -115,12 +119,16 @@ public final class VentanaLoginRegistro extends JFrame {
 		registrar.addActionListener(e -> {
 			char[] password = passw.getPassword();
 			char[] repetida = confirmacion.getPassword();
-			Usuario creado;
+
+			String creado;
 			try {
 				if (!Arrays.equals(password, repetida)) {
 					throw new IllegalArgumentException("Las contraseñas no coinciden.");
 				}
-				creado = registrar(usuario.getText(), correo.getText(), new String(password));
+				creado = this.usuarioDAO.registrar(usuario.getText(), correo.getText(), password);
+			} catch (SQLException ex) {
+				mostrarErrorBD(dialogo, "crear la cuenta", ex);
+				return;
 			} catch (IllegalArgumentException ex) {
 				JOptionPane.showMessageDialog(dialogo, ex.getMessage(), "Revisa los datos",
 						JOptionPane.WARNING_MESSAGE);
@@ -132,7 +140,7 @@ public final class VentanaLoginRegistro extends JFrame {
 				confirmacion.setText("");
 			}
 			dialogo.dispose();
-			mostrarLogin(creado.getUsername());
+			mostrarLogin(creado);
 			JOptionPane.showMessageDialog(this, "Cuenta creada. Ya puedes iniciar sesión.");
 		});
 		
@@ -196,33 +204,11 @@ public final class VentanaLoginRegistro extends JFrame {
 		panel.add(fila);
 	}
 
-	private Usuario registrar(String nombre, String correo, String passw) {
-		nombre = nombre.trim();
-		correo = correo.trim();
-		if (!correo.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-			throw new IllegalArgumentException("Introduce un correo electrónico válido.");
-		}
-		if (cuentasDemo.containsKey(nombre)) {
-			throw new IllegalArgumentException("Ese nombre de usuario ya existe.");
-		}
-		Usuario usuario = new Usuario(siguienteId, nombre, passw, correo, Rol.USUARIO, 0, LocalDate.now());
-		cuentasDemo.put(nombre, usuario);
-		siguienteId++;
-		
-		return usuario;
-	}
-
-	
-	private Usuario autenticar(String nombre, String passw) {
-		if (nombre.isBlank() || passw.isEmpty()) {
-			throw new IllegalArgumentException("Introduce el usuario y la contraseña.");
-		}
-		
-		Usuario usuario = cuentasDemo.get(nombre.trim());
-		if (usuario == null || !usuario.getContrasena().equals(passw)) {
-			throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
-		}
-		return usuario;
+	private void mostrarErrorBD(Component ventana, String accion, SQLException ex) {
+		LOG.log(Level.WARNING, "Error de SQLite al intentar " + accion, ex);
+		JOptionPane.showMessageDialog(ventana,
+				"No se pudo " + accion + " por un error al acceder a la base de datos.",
+				"Error de base de datos", JOptionPane.ERROR_MESSAGE);
 	}
 
 	private void mostrarError(IllegalArgumentException ex) {
