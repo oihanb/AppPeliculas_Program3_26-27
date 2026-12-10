@@ -1,0 +1,3 @@
+username;contrasena;email;rol;saldo;fecha_alta
+admin;admin;admin@deustoflix.es;ADMIN;100;2026-09-01
+usuario;1234;usuario@opendeusto.es;USUARIO;25;2026-10-02

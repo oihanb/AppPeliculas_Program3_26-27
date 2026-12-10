@@ -1,0 +1,133 @@
+package gui;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+
+import db.GestorDatos;
+import domain.Genero;
+import domain.Pelicula;
+import domain.Usuario;
+
+public class VentanaCatalogo extends JFrame {
+	private static final long serialVersionUID = 1L;
+	private static final Color AMARILLO = new Color(255, 241, 181);
+
+	private VentanaMenuPrincipal menu;
+	private Usuario usuario;
+
+	private JPanel pNorte, pArriba, pFiltros, pSur;
+	private JButton btnVolver, btnVerFicha;
+	private JLabel lblTitulo, lblBuscar, lblGenero, lblResumen;
+	private JTextField txtBuscar;
+	private JComboBox<String> cbGenero;
+
+	// attr de la tabla
+	private ModeloTablaCatalogo modelo;
+	private JTable tabla;
+	private JScrollPane scroll;
+
+	public VentanaCatalogo(VentanaMenuPrincipal menu) {
+		super();
+		this.menu = menu;
+		this.usuario = menu.getUsuario();
+
+		setTitle("Catálogo");
+		setSize(900, 560);
+		setLocationRelativeTo(null);
+		setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+		// paneles
+		pNorte = new JPanel(new GridLayout(2, 1));
+		pArriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+		pFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+		pSur = new JPanel(new BorderLayout());
+		pSur.setBorder(BorderFactory.createEmptyBorder(5, 10, 10, 10));
+		pNorte.add(pArriba);
+		pNorte.add(pFiltros);
+		add(pNorte, BorderLayout.NORTH);
+		add(pSur, BorderLayout.SOUTH);
+
+		// componentes
+		btnVolver = new JButton("Volver");
+		lblTitulo = new JLabel("Catálogo");
+		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+
+		lblBuscar = new JLabel("Buscar:");
+		txtBuscar = new JTextField(20);
+		lblGenero = new JLabel("Género:");
+		cbGenero = new JComboBox<String>();
+		cbGenero.addItem("Todos");
+		// metemos todos los generos
+		for (Genero g : Genero.values()) { 
+			cbGenero.addItem(g.toString());
+		}
+
+		modelo = new ModeloTablaCatalogo(GestorDatos.getPeliculas());
+		tabla = new JTable(modelo);
+		scroll = new JScrollPane(tabla);
+
+		lblResumen = new JLabel(GestorDatos.getPeliculas().size() + " películas");
+		btnVerFicha = new JButton("Ver ficha");
+		btnVerFicha.setBackground(AMARILLO);
+
+		// comp a paneles
+		pArriba.add(btnVolver);
+		pArriba.add(lblTitulo);
+		pFiltros.add(lblBuscar);
+		pFiltros.add(txtBuscar);
+		pFiltros.add(lblGenero);
+		pFiltros.add(cbGenero);
+		add(scroll, BorderLayout.CENTER);
+		pSur.add(lblResumen, BorderLayout.WEST);
+		pSur.add(btnVerFicha, BorderLayout.EAST);
+		
+		//listeners
+		btnVolver.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				menu.mostrar();
+				dispose();
+			}
+		});
+		btnVerFicha.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				int fila = tabla.getSelectedRow();
+				if (fila == -1) {
+					JOptionPane.showMessageDialog(null, "Selecciona una película de la tabla.");
+				} else {
+					// cuando la tengamos abriremos la ventana de la ficha de la peli aqui
+					Pelicula p = modelo.getPelicula(fila);
+					JOptionPane.showMessageDialog(null, p.getTitulo() + " (" + p.getAnyo() + ")\n" 
+					+ p.getSinopsis(), "Ficha", JOptionPane.INFORMATION_MESSAGE);
+				}
+			}
+		});
+
+		setVisible(true);
+	}
+
+	public static void main(String[] args) {
+		GestorDatos.cargarDatos();
+		Usuario u = GestorDatos.login("usuario", "1234");
+		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
+		menu.setVisible(false);
+		new VentanaCatalogo(menu);
+	}
+}
