@@ -1,11 +1,11 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -19,11 +19,7 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
-import domain.Alquiler;
-import domain.Compra;
-import domain.Genero;
-import domain.Pelicula;
-import domain.Rol;
+import db.GestorDatos;
 import domain.Transaccion;
 import domain.Usuario;
 
@@ -33,16 +29,19 @@ public class VentanaPerfil extends JFrame{
 	private Usuario usuario;
 	private List<Transaccion> transacciones;
 	private DefaultTableModel modelo;
-	
-	
-	public VentanaPerfil(Usuario usuario, List<Transaccion> transacciones) {
-		this.usuario = usuario;
-		this.transacciones = transacciones;
+	private VentanaMenuPrincipal menu;
+		
+		public VentanaPerfil(VentanaMenuPrincipal menu) {
+			this.menu = menu;
+			this.usuario = menu.getUsuario();
+			this.transacciones = GestorDatos.getTransacciones(usuario);
+			// las primeras las mas recientes
+			Collections.sort(transacciones);
 		
 		setTitle("Mi perfil");
 		setSize(700, 500);
 		setLocationRelativeTo(null);
-		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setLayout(new BorderLayout());
 		
 		JButton btnVolver = new JButton("Volver");
@@ -56,7 +55,10 @@ public class VentanaPerfil extends JFrame{
 		add(panelEstadistica(), BorderLayout.SOUTH);
 		
 		
-		btnVolver.addActionListener(e -> dispose());
+		btnVolver.addActionListener(e -> {
+			menu.mostrar();
+			dispose();
+		});
 	}
 	
 	private JPanel crearPanelDatos() {
@@ -135,21 +137,10 @@ public class VentanaPerfil extends JFrame{
 	}
 	
 	public static void main(String[] args) {
-	    Usuario u = new Usuario(1, "eneko", "1234", "eneko@deusto.es",
-	            Rol.USUARIO, 25.5, LocalDate.now());
-
-	    Pelicula p1 = new Pelicula(1, "Titanic", "James Cameron", 1997, 195,
-	            Genero.DRAMA, "Sinopsis", 9.99, 3.99);
-	    Pelicula p2 = new Pelicula(2, "Superbad", "Greg Mottola", 2007, 113,
-	            Genero.COMEDIA, "Sinopsis", 7.99, 2.99);
-	    Pelicula p3 = new Pelicula(3, "Alien", "Ridley Scott", 1979, 117,
-	            Genero.ACCION, "Sinopsis", 8.99, 3.49);
-
-	    List<Transaccion> lista = new ArrayList<>();
-	    lista.add(new Compra(1, u, p1, LocalDate.now(), 9.99));
-	    lista.add(new Alquiler(2, u, p2, LocalDate.now().minusDays(2), 2.99));
-	    lista.add(new Compra(3, u, p3, LocalDate.now().minusDays(5), 8.99));
-
-	    new VentanaPerfil(u, lista).setVisible(true);
+		GestorDatos.cargarDatos();
+		Usuario u = GestorDatos.login("usuario", "1234");
+		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
+		menu.setVisible(false);
+		new VentanaPerfil(menu).setVisible(true);
 	}
 }

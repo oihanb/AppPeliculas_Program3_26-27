@@ -57,7 +57,7 @@ public class VentanaPendientes extends JFrame {
 		add(pSur, BorderLayout.SOUTH);
 
 		// comps
-		btnVolver = new JButton("← Volver");
+		btnVolver = new JButton("Volver");
 		lblTitulo = new JLabel("Pendientes");
 		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
 
@@ -67,7 +67,7 @@ public class VentanaPendientes extends JFrame {
 
 		lblResumen = new JLabel();
 		btnMarcarVista = new JButton("Marcar como vista");
-		btnMarcarVista.setBackground(Color.YELLOW);
+		btnMarcarVista.setBackground(Color.LIGHT_GRAY);
 		btnQuitar = new JButton("Quitar");
 		btnMaraton = new JButton("Maratón");
 
@@ -118,7 +118,7 @@ public class VentanaPendientes extends JFrame {
 			}
 		});
 
-			
+		// TODO
 		// aqui abriremos futura ventana maraton
 //		btnMaraton.addActionListener(new ActionListener() {
 //

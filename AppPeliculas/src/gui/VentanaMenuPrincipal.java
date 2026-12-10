@@ -15,12 +15,12 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
+import db.GestorDatos;
 import domain.Rol;
+import domain.TipoLista;
 import domain.Usuario;
 
 public class VentanaMenuPrincipal extends JFrame {
@@ -32,9 +32,6 @@ public class VentanaMenuPrincipal extends JFrame {
 	private JLabel lblLogo, lblUsuario;
 	private JButton btnCatalogo, btnMiLista, btnPendientes, btnComprar, btnMaraton, btnPerfil, btnCerrarSesion;
 
-	private JMenuBar barraMenu;
-	private JMenu menuArchivo;
-
 	public VentanaMenuPrincipal(Usuario usuario) {
 		super();
 		this.usuario = usuario;
@@ -44,12 +41,6 @@ public class VentanaMenuPrincipal extends JFrame {
 		setLocationRelativeTo(null);
 		setResizable(false);
 		setDefaultCloseOperation(EXIT_ON_CLOSE);
-
-		// barra de menu
-		barraMenu = new JMenuBar();
-		menuArchivo = new JMenu("Archivo");
-		barraMenu.add(menuArchivo);
-		setJMenuBar(barraMenu);
 
 		// paneles
 		pNorte = new JPanel(new BorderLayout());
@@ -97,6 +88,7 @@ public class VentanaMenuPrincipal extends JFrame {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				new VentanaCatalogo(VentanaMenuPrincipal.this);
+				// esconde el menu
 				setVisible(false);
 			}
 		});
@@ -111,25 +103,28 @@ public class VentanaMenuPrincipal extends JFrame {
 		btnMiLista.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				
+				new VentanaMiLista(usuario, GestorDatos.getLista(usuario, TipoLista.GUARDADAS)).setVisible(true);
 			}
 		});
 		btnComprar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				
+				JOptionPane.showMessageDialog(null, "la ventana de Comprar y Alquilar pelis todavia está en desarrollo");
 			}
 		});
 		btnMaraton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				
+				JOptionPane.showMessageDialog(null, 
+				"la ventana donde se gestionarán maratones (recursividad) todavia está en desarrollo");
+
 			}
 		});
 		btnPerfil.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				
+				new VentanaPerfil(VentanaMenuPrincipal.this).setVisible(true);
+				setVisible(false);
 			}
 		});
 		btnCerrarSesion.addActionListener(new ActionListener() {
@@ -139,7 +134,7 @@ public class VentanaMenuPrincipal extends JFrame {
 			}
 		});
 
-		// Al pasar el ratón por encima, el botón se pone amarillo
+		// pasando por encima se resalta en gris ahora
 		MouseListener resaltar = new MouseListener() {
 			@Override
 			public void mouseReleased(MouseEvent e) {
@@ -155,7 +150,7 @@ public class VentanaMenuPrincipal extends JFrame {
 			@Override
 			public void mouseEntered(MouseEvent e) {
 				JButton btn = (JButton) e.getSource();
-				btn.setBackground(Color.YELLOW);
+				btn.setBackground(Color.LIGHT_GRAY);
 			}
 			@Override
 			public void mouseClicked(MouseEvent e) {
