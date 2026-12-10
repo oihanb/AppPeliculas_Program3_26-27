@@ -147,7 +147,7 @@ public class VentanaPerfil extends JFrame{
 
 	    List<Transaccion> lista = new ArrayList<>();
 	    lista.add(new Compra(1, u, p1, LocalDate.now(), 9.99));
-	    lista.add(new Alquiler(2, u, p2, LocalDate.now().minusDays(2), 2.99));
+	    lista.add(new Alquiler(2, u, p2, LocalDate.now().minusDays(2), 1, 2.99));
 	    lista.add(new Compra(3, u, p3, LocalDate.now().minusDays(5), 8.99));
 
 	    new VentanaPerfil(u, lista).setVisible(true);
