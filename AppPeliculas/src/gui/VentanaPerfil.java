@@ -27,7 +27,7 @@ import domain.Rol;
 import domain.Transaccion;
 import domain.Usuario;
 
-public class ventanaPerfil extends JFrame{
+public class VentanaPerfil extends JFrame{
 	private static final long 	serialVersionUID = 1L;
 	
 	private Usuario usuario;
@@ -35,7 +35,7 @@ public class ventanaPerfil extends JFrame{
 	private DefaultTableModel modelo;
 	
 	
-	public ventanaPerfil(Usuario usuario, List<Transaccion> transacciones) {
+	public VentanaPerfil(Usuario usuario, List<Transaccion> transacciones) {
 		this.usuario = usuario;
 		this.transacciones = transacciones;
 		
@@ -150,6 +150,6 @@ public class ventanaPerfil extends JFrame{
 	    lista.add(new Alquiler(2, u, p2, LocalDate.now().minusDays(2), 2.99));
 	    lista.add(new Compra(3, u, p3, LocalDate.now().minusDays(5), 8.99));
 
-	    new ventanaPerfil(u, lista).setVisible(true);
+	    new VentanaPerfil(u, lista).setVisible(true);
 	}
 }
