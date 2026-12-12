@@ -155,11 +155,6 @@ public class GestorBD {
 		}
 	}
 
-	// ---------------------------------------------------------------
-	// USUARIOS
-	// ---------------------------------------------------------------
-
-	// inserta un usuario con su id (solo para los datos iniciales)
 	private static void insertarUsuario(Usuario u) {
 		String sql = "INSERT INTO usuario (id, username, contrasena, email, rol, saldo, fecha_alta) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?)";
