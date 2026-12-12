@@ -4,18 +4,16 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.io.IOException;
-import java.sql.SQLException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 
-import db.GestorBD;
+import db.GestorDatos;
+import domain.Usuario;
 
 public class VentanaCarga extends JFrame {
 	private static final long serialVersionUID = 1L;
@@ -50,7 +48,7 @@ public class VentanaCarga extends JFrame {
 		lblLogo.setForeground(Color.RED);
 
 		pbCarga = new JProgressBar(0, 100);
-		pbCarga.setIndeterminate(true);
+		pbCarga.setStringPainted(true);
 		pbCarga.setForeground(Color.RED);
 
 		lblEstado = new JLabel("Iniciando...");
@@ -62,28 +60,43 @@ public class VentanaCarga extends JFrame {
 		pSur.add(pbCarga);
 		pSur.add(lblEstado);
 
-		Thread hilo = new Thread(() -> {
-			try {
-				GestorBD.inicializar();
-			} catch (IOException | SQLException ex) {
-				SwingUtilities.invokeLater(() -> {
-					JOptionPane.showMessageDialog(this, "No se pudo preparar la base de datos. " + ex.getMessage(),
-							"Error de base de datos", JOptionPane.ERROR_MESSAGE);
-					dispose();
+		// hilo de carga (mueve progressbar y carga los datos)
+		Thread hilo = new Thread(new Runnable() {
+
+			@Override
+			public void run() {
+				String[] pasos = { "leyendo users", "cargando pelis", "preparando valoraciones", "Todo Listo" };
+				for (int i = 0; i <= 100; i++) {
+					if (i == 30) {
+						GestorDatos.cargarDatos();
+					}
+					pbCarga.setValue(i);
+					lblEstado.setText(pasos[i / 26]); // 0-25, 26-51, 52-77, 78-100
+					try {
+						Thread.sleep(40);
+					} catch (InterruptedException e) {
+						e.printStackTrace();
+					}
+				}
+				// al terminar se cierra y se abriria aqui la de login/registro
+				// de momento, he puesto que se abra el menu principal
+				SwingUtilities.invokeLater(new Runnable() {
+
+					@Override
+					public void run() {
+						dispose();
+						Usuario u = GestorDatos.login("usuario", "1234");
+						new VentanaMenuPrincipal(u);
+					}
 				});
-				return;
 			}
-			SwingUtilities.invokeLater(() -> {
-				new VentanaLoginRegistro().setVisible(true);
-				dispose();
-			});
-		}, "carga-bd");
+		});
+		hilo.start();
 
 		setVisible(true);
-		hilo.start();
 	}
 
 	public static void main(String[] args) {
-		SwingUtilities.invokeLater(VentanaCarga::new);
+		new VentanaCarga();
 	}
 }

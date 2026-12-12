@@ -3,9 +3,6 @@ package gui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,10 +18,8 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
-import db.EntradaListaDAO;
 import domain.Genero;
 import domain.Pelicula;
-import domain.TipoLista;
 import domain.Usuario;
 
 public class VentanaMiLista extends JFrame{
@@ -33,14 +28,10 @@ public class VentanaMiLista extends JFrame{
 	  private JLabel lblGenero;
 	  
 	  
-	  public VentanaMiLista(VentanaMenuPrincipal menu, TipoLista tipo) throws SQLException {
-		  Usuario usuario = menu.getUsuario();
-		  EntradaListaDAO listas = new EntradaListaDAO();
-		  var entradas = listas.listar(usuario, tipo);
-		  this.peliculas = new ArrayList<>(entradas.keySet());
-		  boolean vistas = tipo == TipoLista.VISTAS;
+	  public VentanaMiLista(Usuario usuario, List<Pelicula> peliculas){
+		  this.peliculas = peliculas;
 		  
-		  setTitle(vistas ? "Vistas" : "Mi lista");
+		  setTitle("Mi lista");
 		  setSize(700, 450);
 		  setLocationRelativeTo(null);
 		  setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -51,15 +42,8 @@ public class VentanaMiLista extends JFrame{
 		  panelNorte.add(btnVolver);
 		  add(panelNorte, BorderLayout.NORTH);
 		  btnVolver.addActionListener(e -> dispose());
-		  addWindowListener(new WindowAdapter() {
-			  @Override
-			  public void windowClosed(WindowEvent e) {
-				  menu.mostrar();
-			  }
-		  });
 		  
-		  String[] columnas = vistas ? new String[] {"Título", "Género", "Duración", "Mi nota"}
-				  : new String[] {"Título", "Género", "Duración"};
+		  String[] columnas = {"Título", "Género", "Duración"};
 		  DefaultTableModel modelo= new DefaultTableModel(columnas, 0) {
 			  private static final long serialVersionUID = 1L;
 			  
@@ -79,9 +63,7 @@ public class VentanaMiLista extends JFrame{
 		  
 		  JPanel panelBotones = new JPanel(new GridLayout(3,1,5,5));
 		  panelBotones.add(btnFicha);
-		  if (!vistas) {
-			  panelBotones.add(btnMasTarde);
-		  }
+		  panelBotones.add(btnMasTarde);
 		  panelBotones.add(btnQuitar);
 		  
 		  JPanel panelEste = new JPanel(new BorderLayout());
@@ -91,11 +73,9 @@ public class VentanaMiLista extends JFrame{
 		  
 		  
 		  for(Pelicula p : peliculas) {
-			  if (vistas) {
-				  modelo.addRow(new Object[] {p.getTitulo(), p.getGenero(), p.getDuracionTexto(), entradas.get(p)});
-			  } else {
-				  modelo.addRow(new Object[] {p.getTitulo(), p.getGenero(), p.getDuracionTexto()});
-			  }
+			  modelo.addRow(new Object[] {
+					  p.getTitulo(), p.getGenero(), p.getDuracionTexto()
+			  });
 		  }
 		  
 		  btnQuitar.addActionListener(e ->{
@@ -103,12 +83,6 @@ public class VentanaMiLista extends JFrame{
 			  if(fila== -1){
 				  JOptionPane.showMessageDialog(this, "Selecciona una película primero");
 				  return;				  
-			  }
-			  try {
-				  listas.quitar(usuario, peliculas.get(fila), tipo);
-			  } catch (SQLException ex) {
-				  mostrarError(ex);
-				  return;
 			  }
 			  peliculas.remove(fila);
 			  modelo.removeRow(fila);
@@ -123,12 +97,9 @@ public class VentanaMiLista extends JFrame{
 			    }
 			    Pelicula p = peliculas.get(fila);
 
-			    try {
-			        listas.moverAPendientes(usuario, p);
-			    } catch (SQLException ex) {
-			        mostrarError(ex);
-			        return;
-			    }
+			    // TODO (cuando exista el gestor):
+			    // gestor.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
+			    // gestor.anadirALista(usuario, p, TipoLista.PENDIENTES);
 
 			    peliculas.remove(fila);
 			    modelo.removeRow(fila);
@@ -137,24 +108,12 @@ public class VentanaMiLista extends JFrame{
 			});
 		  
 		  btnFicha.addActionListener(e -> {
-			    int fila = tabla.getSelectedRow();
-			    if (fila == -1) {
-			        JOptionPane.showMessageDialog(this, "Selecciona una película primero");
-			        return;
-			    }
-			    Pelicula p = peliculas.get(fila);
-			    JOptionPane.showMessageDialog(this, p.getTitulo() + "\n" + p.getSinopsis());
+			    JOptionPane.showMessageDialog(this, "En desarrollo");
 			});
 		  
 		  lblGenero = new JLabel(generoMasGuardado());
 		  lblGenero.setBorder(BorderFactory.createEmptyBorder(8,10,8,10));
-		  if (!vistas) {
-			  add(lblGenero, BorderLayout.SOUTH);
-		  }
-	  }
-
-	  private void mostrarError(SQLException ex) {
-		  JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de base de datos", JOptionPane.ERROR_MESSAGE);
+		  add(lblGenero, BorderLayout.SOUTH);
 	  }
 	  
 	  private String generoMasGuardado() {
@@ -178,4 +137,13 @@ public class VentanaMiLista extends JFrame{
 	  }
 	  
 	  
+	  public static void main(String[] args) {
+		    List<Pelicula> pruebas = new ArrayList<>();
+		    pruebas.add(new Pelicula(1, "Titanic", "James Cameron", 1997, 195,
+		            Genero.DRAMA, "Sinopsis", 9.99, 3.99));
+		    pruebas.add(new Pelicula(2, "Superbad", "Greg Mottola", 2007, 113,
+		            Genero.COMEDIA, "Sinopsis", 7.99, 2.99));
+
+		    new VentanaMiLista(null, pruebas).setVisible(true);
+		}
 }

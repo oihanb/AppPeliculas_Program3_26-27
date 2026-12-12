@@ -9,27 +9,16 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.time.LocalDate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
 
-import db.PeliculaDAO;
-import db.TransaccionDAO;
-import db.UsuarioDAO;
-import domain.Alquiler;
-import domain.Pelicula;
+import db.GestorDatos;
 import domain.Rol;
 import domain.TipoLista;
 import domain.Usuario;
@@ -43,9 +32,6 @@ public class VentanaMenuPrincipal extends JFrame {
 	private JLabel lblLogo, lblUsuario;
 	private JButton btnCatalogo, btnMiLista, btnPendientes, btnComprar, btnMaraton, btnPerfil, btnCerrarSesion;
 
-	private JMenuBar barraMenu;
-	private JMenu menuArchivo;
-
 	public VentanaMenuPrincipal(Usuario usuario) {
 		super();
 		this.usuario = usuario;
@@ -55,12 +41,6 @@ public class VentanaMenuPrincipal extends JFrame {
 		setLocationRelativeTo(null);
 		setResizable(false);
 		setDefaultCloseOperation(EXIT_ON_CLOSE);
-
-		// barra de menu
-		barraMenu = new JMenuBar();
-		menuArchivo = new JMenu("Archivo");
-		barraMenu.add(menuArchivo);
-		setJMenuBar(barraMenu);
 
 		// paneles
 		pNorte = new JPanel(new BorderLayout());
@@ -87,13 +67,10 @@ public class VentanaMenuPrincipal extends JFrame {
 		btnCatalogo = crearBoton("Catálogo");
 		btnMiLista = crearBoton("Mi lista");
 		btnPendientes = crearBoton("Pendientes");
-		JButton btnVistas = crearBoton("Vistas");
 		btnComprar = crearBoton("Comprar / alquilar");
 		btnMaraton = crearBoton("Maratón");
 		btnPerfil = crearBoton("Mi perfil");
 		btnCerrarSesion = new JButton("Cerrar sesión");
-		JButton btnRecargarSaldo = new JButton("Recargar saldo");
-		btnRecargarSaldo.addActionListener(e -> recargarSaldo());
 
 		// componentes a los paneles
 		pNorte.add(lblLogo, BorderLayout.WEST);
@@ -101,11 +78,9 @@ public class VentanaMenuPrincipal extends JFrame {
 		pCentro.add(btnCatalogo);
 		pCentro.add(btnMiLista);
 		pCentro.add(btnPendientes);
-		pCentro.add(btnVistas);
 		pCentro.add(btnComprar);
 		pCentro.add(btnMaraton);
 		pCentro.add(btnPerfil);
-		pSur.add(btnRecargarSaldo);
 		pSur.add(btnCerrarSesion);
 		
 		// los listeners
@@ -113,31 +88,45 @@ public class VentanaMenuPrincipal extends JFrame {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				new VentanaCatalogo(VentanaMenuPrincipal.this);
+				// esconde el menu
 				setVisible(false);
 			}
 		});
 		btnPendientes.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				try {
-					new VentanaPendientes(VentanaMenuPrincipal.this);
-					setVisible(false);
-				} catch (SQLException ex) {
-					mostrarErrorLista(ex);
-				}
+				new VentanaPendientes(VentanaMenuPrincipal.this);
+				setVisible(false);
 			}
 		});
 
-		btnMiLista.addActionListener(e -> abrirLista(TipoLista.GUARDADAS));
-		btnVistas.addActionListener(e -> abrirLista(TipoLista.VISTAS));
-		btnComprar.addActionListener(e -> abrirTienda());
+		btnMiLista.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				new VentanaMiLista(usuario, GestorDatos.getLista(usuario, TipoLista.GUARDADAS)).setVisible(true);
+			}
+		});
+		btnComprar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				JOptionPane.showMessageDialog(null, "la ventana de Comprar y Alquilar pelis todavia está en desarrollo");
+			}
+		});
 		btnMaraton.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				
+				JOptionPane.showMessageDialog(null, 
+				"la ventana donde se gestionarán maratones (recursividad) todavia está en desarrollo");
+
 			}
 		});
-		btnPerfil.addActionListener(e -> abrirPerfil());
+		btnPerfil.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				new VentanaPerfil(VentanaMenuPrincipal.this).setVisible(true);
+				setVisible(false);
+			}
+		});
 		btnCerrarSesion.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -145,7 +134,7 @@ public class VentanaMenuPrincipal extends JFrame {
 			}
 		});
 
-		// Al pasar el ratón por encima, el botón se pone amarillo
+		// pasando por encima se resalta en gris ahora
 		MouseListener resaltar = new MouseListener() {
 			@Override
 			public void mouseReleased(MouseEvent e) {
@@ -161,7 +150,7 @@ public class VentanaMenuPrincipal extends JFrame {
 			@Override
 			public void mouseEntered(MouseEvent e) {
 				JButton btn = (JButton) e.getSource();
-				btn.setBackground(Color.YELLOW);
+				btn.setBackground(Color.LIGHT_GRAY);
 			}
 			@Override
 			public void mouseClicked(MouseEvent e) {
@@ -209,97 +198,6 @@ public class VentanaMenuPrincipal extends JFrame {
 
 	public Usuario getUsuario() {
 		return usuario;
-	}
-
-	private void abrirLista(TipoLista tipo) {
-		try {
-			VentanaMiLista ventana = new VentanaMiLista(this, tipo);
-			ventana.setVisible(true);
-			setVisible(false);
-		} catch (SQLException ex) {
-			mostrarErrorLista(ex);
-		}
-	}
-
-	private void mostrarErrorLista(SQLException ex) {
-		JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de base de datos", JOptionPane.ERROR_MESSAGE);
-	}
-
-	private void abrirTienda() {
-		try {
-			Pelicula[] peliculas = new PeliculaDAO().listarCatalogo().keySet().toArray(new Pelicula[0]);
-			if (peliculas.length == 0) {
-				JOptionPane.showMessageDialog(this, "El catálogo está vacío.");
-				return;
-			}
-			JComboBox<Pelicula> selector = new JComboBox<>(peliculas);
-			JComboBox<String> operacion = new JComboBox<>(new String[] {"Compra", "Alquiler"});
-			JSpinner dias = new JSpinner(new SpinnerNumberModel(1, Alquiler.DIAS_MIN, Alquiler.DIAS_MAX, 1));
-			dias.setEnabled(false);
-			operacion.addActionListener(e -> dias.setEnabled(operacion.getSelectedIndex() == 1));
-			Object[] campos = {"Película", selector, "Operación", operacion, "Días de alquiler", dias};
-			if (JOptionPane.showConfirmDialog(this, campos, "Comprar o alquilar",
-					JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
-				return;
-			}
-			Pelicula pelicula = (Pelicula) selector.getSelectedItem();
-			boolean compra = operacion.getSelectedIndex() == 0;
-			int duracion = (Integer) dias.getValue();
-			double importe = compra ? pelicula.getPrecioCompra() : Alquiler.calcularImporte(pelicula, duracion);
-			String mensaje = String.format("%s «%s» por %.2f €?", compra ? "¿Comprar" : "¿Alquilar",
-					pelicula.getTitulo(), importe);
-			if (JOptionPane.showConfirmDialog(this, mensaje, "Confirmar operación",
-					JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-				return;
-			}
-			TransaccionDAO transacciones = new TransaccionDAO();
-			double saldo = compra ? transacciones.comprar(usuario, pelicula)
-					: transacciones.alquilar(usuario, pelicula, duracion);
-			usuario.setSaldo(saldo);
-			actualizarUsuario();
-			JOptionPane.showMessageDialog(this, "Operación registrada.");
-		} catch (IllegalArgumentException ex) {
-			JOptionPane.showMessageDialog(this, ex.getMessage(), "Operación rechazada", JOptionPane.WARNING_MESSAGE);
-		} catch (SQLException ex) {
-			mostrarErrorLista(ex);
-		}
-	}
-
-	private void recargarSaldo() {
-		String texto = JOptionPane.showInputDialog(this,
-				"Introduce el importe en euros. La recarga es simulada.",
-				"Recargar saldo", JOptionPane.PLAIN_MESSAGE);
-		if (texto == null) {
-			return;
-		}
-		texto = texto.trim();
-		if (!texto.matches("[0-9]+([.,][0-9]{1,2})?")) {
-			JOptionPane.showMessageDialog(this, "Introduce un importe con hasta dos decimales, por ejemplo 10,50.",
-					"Importe incorrecto", JOptionPane.WARNING_MESSAGE);
-			return;
-		}
-		try {
-			long centimos = new BigDecimal(texto.replace(',', '.')).movePointRight(2).longValueExact();
-			double saldo = new UsuarioDAO().recargarSaldo(usuario, centimos);
-			usuario.setSaldo(saldo);
-			actualizarUsuario();
-			JOptionPane.showMessageDialog(this, String.format("Saldo disponible: %.2f €", saldo));
-		} catch (ArithmeticException ex) {
-			JOptionPane.showMessageDialog(this, "El importe es demasiado grande.",
-					"Importe incorrecto", JOptionPane.WARNING_MESSAGE);
-		} catch (IllegalArgumentException ex) {
-			JOptionPane.showMessageDialog(this, ex.getMessage(), "Recarga rechazada", JOptionPane.WARNING_MESSAGE);
-		} catch (SQLException ex) {
-			mostrarErrorLista(ex);
-		}
-	}
-
-	private void abrirPerfil() {
-		try {
-			new VentanaPerfil(usuario, new TransaccionDAO().listar(usuario)).setVisible(true);
-		} catch (SQLException ex) {
-			mostrarErrorLista(ex);
-		}
 	}
 
 	public static void main(String[] args) {

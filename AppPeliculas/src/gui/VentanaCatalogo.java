@@ -1,15 +1,13 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.IOException;
-import java.sql.SQLException;
-import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -21,19 +19,14 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 
-import db.EntradaListaDAO;
-import db.GestorBD;
-import db.PeliculaDAO;
+import db.GestorDatos;
 import domain.Genero;
 import domain.Pelicula;
-import domain.TipoLista;
 import domain.Usuario;
 
 public class VentanaCatalogo extends JFrame {
 	private static final long serialVersionUID = 1L;
-	private static final Color AMARILLO = new Color(255, 241, 181);
 
 	private VentanaMenuPrincipal menu;
 	private Usuario usuario;
@@ -44,7 +37,7 @@ public class VentanaCatalogo extends JFrame {
 	private JTextField txtBuscar;
 	private JComboBox<String> cbGenero;
 
-
+	// attr de la tabla
 	private ModeloTablaCatalogo modelo;
 	private JTable tabla;
 	private JScrollPane scroll;
@@ -85,22 +78,13 @@ public class VentanaCatalogo extends JFrame {
 			cbGenero.addItem(g.toString());
 		}
 
-		modelo = new ModeloTablaCatalogo(Map.of());
+		modelo = new ModeloTablaCatalogo(GestorDatos.getPeliculas());
 		tabla = new JTable(modelo);
 		scroll = new JScrollPane(tabla);
 
-		lblResumen = new JLabel("Cargando catálogo…");
+		lblResumen = new JLabel(GestorDatos.getPeliculas().size() + " películas");
 		btnVerFicha = new JButton("Ver ficha");
-		btnVerFicha.setBackground(AMARILLO);
-		btnVerFicha.setEnabled(false);
-		JButton btnGuardar = new JButton("Guardar en Mi lista");
-		JButton btnPendientes = new JButton("Añadir a Pendientes");
-		JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-		acciones.add(btnGuardar);
-		acciones.add(btnPendientes);
-		acciones.add(btnVerFicha);
-		btnGuardar.addActionListener(e -> agregarALista(TipoLista.GUARDADAS));
-		btnPendientes.addActionListener(e -> agregarALista(TipoLista.PENDIENTES));
+		btnVerFicha.setBackground(Color.LIGHT_GRAY);
 
 		// comp a paneles
 		pArriba.add(btnVolver);
@@ -111,7 +95,7 @@ public class VentanaCatalogo extends JFrame {
 		pFiltros.add(cbGenero);
 		add(scroll, BorderLayout.CENTER);
 		pSur.add(lblResumen, BorderLayout.WEST);
-		pSur.add(acciones, BorderLayout.EAST);
+		pSur.add(btnVerFicha, BorderLayout.EAST);
 		
 		//listeners
 		btnVolver.addActionListener(new ActionListener() {
@@ -137,51 +121,13 @@ public class VentanaCatalogo extends JFrame {
 		});
 
 		setVisible(true);
-		cargarCatalogo();
 	}
 
-	private void agregarALista(TipoLista tipo) {
-		int fila = tabla.getSelectedRow();
-		if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona una película de la tabla.");
-			return;
-		}
-		Pelicula pelicula = modelo.getPelicula(tabla.convertRowIndexToModel(fila));
-		try {
-			boolean agregada = new EntradaListaDAO().agregar(usuario, pelicula, tipo);
-			JOptionPane.showMessageDialog(this,
-					agregada ? "Película añadida." : "La película ya está en esa lista.");
-		} catch (SQLException ex) {
-			JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de base de datos", JOptionPane.ERROR_MESSAGE);
-		}
+	public static void main(String[] args) {
+		GestorDatos.cargarDatos();
+		Usuario u = GestorDatos.login("usuario", "1234");
+		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
+		menu.setVisible(false);
+		new VentanaCatalogo(menu);
 	}
-
-	private void cargarCatalogo() {
-		Thread hilo = new Thread(() -> {
-			Map<Pelicula, Double> peliculas;
-			try {
-				GestorBD.inicializar();
-				peliculas = new PeliculaDAO().listarCatalogo();
-			} catch (IOException | SQLException | RuntimeException ex) {
-				SwingUtilities.invokeLater(() -> {
-					if (isDisplayable()) {
-						lblResumen.setText("Catálogo no disponible");
-						JOptionPane.showMessageDialog(this, "No se pudo cargar el catálogo. " + ex.getMessage(),
-								"Error de base de datos", JOptionPane.ERROR_MESSAGE);
-					}
-				});
-				return;
-			}
-			SwingUtilities.invokeLater(() -> {
-				if (isDisplayable()) {
-					modelo = new ModeloTablaCatalogo(peliculas);
-					tabla.setModel(modelo);
-					lblResumen.setText(peliculas.size() + " películas");
-					btnVerFicha.setEnabled(!peliculas.isEmpty());
-				}
-			});
-		}, "carga-catalogo");
-		hilo.start();
-	}
-
 }

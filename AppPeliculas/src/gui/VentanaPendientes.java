@@ -6,7 +6,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.SQLException;
+import java.time.LocalDate;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -18,18 +18,17 @@ import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTable;
 
-import db.EntradaListaDAO;
-import db.TransaccionDAO;
+import db.GestorDatos;
 import domain.Pelicula;
 import domain.TipoLista;
 import domain.Usuario;
+import domain.Valoracion;
 
 public class VentanaPendientes extends JFrame {
 	private static final long serialVersionUID = 1L;
 
 	private VentanaMenuPrincipal menu;
 	private Usuario usuario;
-	private final EntradaListaDAO listas = new EntradaListaDAO();
 
 	private JPanel pNorte, pSur, pBotones;
 	private JButton btnVolver, btnMarcarVista, btnQuitar, btnMaraton;
@@ -39,7 +38,7 @@ public class VentanaPendientes extends JFrame {
 	private JTable tabla;
 	private JScrollPane scroll;
 
-	public VentanaPendientes(VentanaMenuPrincipal menu) throws SQLException {
+	public VentanaPendientes(VentanaMenuPrincipal menu) {
 		super();
 		this.menu = menu;
 		this.usuario = menu.getUsuario();
@@ -58,21 +57,19 @@ public class VentanaPendientes extends JFrame {
 		add(pSur, BorderLayout.SOUTH);
 
 		// comps
-		btnVolver = new JButton("← Volver");
+		btnVolver = new JButton("Volver");
 		lblTitulo = new JLabel("Pendientes");
 		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
 
-		modelo = cargarModelo();
+		modelo = new ModeloTablaPendientes(GestorDatos.getLista(usuario, TipoLista.PENDIENTES), usuario);
 		tabla = new JTable(modelo);
 		scroll = new JScrollPane(tabla);
 
 		lblResumen = new JLabel();
 		btnMarcarVista = new JButton("Marcar como vista");
-		btnMarcarVista.setBackground(Color.YELLOW);
+		btnMarcarVista.setBackground(Color.LIGHT_GRAY);
 		btnQuitar = new JButton("Quitar");
 		btnMaraton = new JButton("Maratón");
-		JButton btnPrioridad = new JButton("Cambiar prioridad");
-		btnPrioridad.addActionListener(e -> cambiarPrioridad());
 
 		// comp a paneles
 		pNorte.add(btnVolver);
@@ -80,7 +77,6 @@ public class VentanaPendientes extends JFrame {
 		add(scroll, BorderLayout.CENTER);
 		pBotones.add(btnMarcarVista);
 		pBotones.add(btnQuitar);
-		pBotones.add(btnPrioridad);
 		pBotones.add(btnMaraton);
 		pSur.add(lblResumen, BorderLayout.WEST);
 		pSur.add(pBotones, BorderLayout.EAST);
@@ -116,17 +112,13 @@ public class VentanaPendientes extends JFrame {
 				if (fila == -1) {
 					JOptionPane.showMessageDialog(null, "elige una pelicula de la tabla");
 				} else {
-					try {
-						listas.quitar(usuario, modelo.getPelicula(fila), TipoLista.PENDIENTES);
-						recargar();
-					} catch (SQLException ex) {
-						mostrarError(ex);
-					}
+					GestorDatos.quitarDeLista(usuario, modelo.getPelicula(fila), TipoLista.PENDIENTES);
+					recargar();
 				}
 			}
 		});
 
-			
+		// TODO
 		// aqui abriremos futura ventana maraton
 //		btnMaraton.addActionListener(new ActionListener() {
 //
@@ -147,53 +139,24 @@ public class VentanaPendientes extends JFrame {
 		int opcion = JOptionPane.showConfirmDialog(null, slNota, "Valorar " + p.getTitulo(),
 				JOptionPane.OK_CANCEL_OPTION);
 		if (opcion == JOptionPane.OK_OPTION) {
-			try {
-				listas.marcarVista(usuario, p, slNota.getValue());
-				recargar();
-			} catch (SQLException ex) {
-				mostrarError(ex);
-			}
+			GestorDatos.valorar(new Valoracion(slNota.getValue(), "", LocalDate.now(), usuario, p));
+			GestorDatos.quitarDeLista(usuario, p, TipoLista.PENDIENTES);
+			GestorDatos.anadirALista(usuario, p, TipoLista.VISTAS);
+			recargar();
 		}
 	}
 
 	// carga el modelo pero con la lista actualizada
-	private void recargar() throws SQLException {
-		modelo = cargarModelo();
+	private void recargar() {
+		modelo = new ModeloTablaPendientes(GestorDatos.getLista(usuario, TipoLista.PENDIENTES), usuario);
 		tabla.setModel(modelo);
 	}
 
-	private void cambiarPrioridad() {
-		int seleccion = tabla.getSelectedRow();
-		if (seleccion == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona una película de la tabla.");
-			return;
-		}
-		int fila = tabla.convertRowIndexToModel(seleccion);
-		Pelicula pelicula = modelo.getPelicula(fila);
-		String[] opciones = {"1 - Alta", "2 - Media", "3 - Baja"};
-		int opcion = JOptionPane.showOptionDialog(this, "Prioridad de " + pelicula.getTitulo(),
-				"Cambiar prioridad", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-				null, opciones, opciones[modelo.getPrioridad(fila) - 1]);
-		if (opcion == JOptionPane.CLOSED_OPTION) {
-			return;
-		}
-		int prioridad = opcion + 1;
-		try {
-			if (!listas.cambiarPrioridad(usuario, pelicula, prioridad)) {
-				JOptionPane.showMessageDialog(this, "La película ya no está en Pendientes.");
-			}
-			recargar();
-		} catch (SQLException ex) {
-			mostrarError(ex);
-		}
-	}
-
-	private ModeloTablaPendientes cargarModelo() throws SQLException {
-		return new ModeloTablaPendientes(listas.listarPendientes(usuario),
-				new TransaccionDAO().listar(usuario));
-	}
-
-	private void mostrarError(SQLException ex) {
-		JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de base de datos", JOptionPane.ERROR_MESSAGE);
+	public static void main(String[] args) {
+		GestorDatos.cargarDatos();
+		Usuario u = GestorDatos.login("usuario", "1234");
+		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
+		menu.setVisible(false);
+		new VentanaPendientes(menu);
 	}
 }
