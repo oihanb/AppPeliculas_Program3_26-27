@@ -1,7 +1,6 @@
 package gui;
 
 import java.awt.BorderLayout;
-
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.LocalDateTime;
@@ -19,6 +18,7 @@ import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
+import db.GestorBD;
 import db.GestorDatos;
 import domain.Transaccion;
 import domain.Usuario;
@@ -35,6 +35,7 @@ public class VentanaPerfil extends JFrame{
 			this.menu = menu;
 			this.usuario = menu.getUsuario();
 			this.transacciones = GestorDatos.getTransacciones(usuario);
+			this.transacciones = GestorBD.getTransacciones(usuario);
 			// las primeras las mas recientes
 			Collections.sort(transacciones);
 		
@@ -137,8 +138,8 @@ public class VentanaPerfil extends JFrame{
 	}
 	
 	public static void main(String[] args) {
-		GestorDatos.cargarDatos();
-		Usuario u = GestorDatos.login("usuario", "1234");
+		GestorBD.inicializar();
+		Usuario u = GestorBD.login("usuario", "1234");
 		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
 		menu.setVisible(false);
 		new VentanaPerfil(menu).setVisible(true);

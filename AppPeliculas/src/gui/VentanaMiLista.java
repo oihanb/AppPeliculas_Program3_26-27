@@ -3,7 +3,6 @@ package gui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
@@ -18,18 +17,22 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
+import db.GestorBD;
 import domain.Genero;
 import domain.Pelicula;
+import domain.TipoLista;
 import domain.Usuario;
 
 public class VentanaMiLista extends JFrame{
 	  private static final long serialVersionUID = 1L;
+	  private Usuario usuario;
 	  private List<Pelicula> peliculas;
 	  private JLabel lblGenero;
 	  
 	  
 	  public VentanaMiLista(Usuario usuario, List<Pelicula> peliculas){
 		  this.peliculas = peliculas;
+		  this.usuario = usuario;
 		  
 		  setTitle("Mi lista");
 		  setSize(700, 450);
@@ -84,6 +87,8 @@ public class VentanaMiLista extends JFrame{
 				  JOptionPane.showMessageDialog(this, "Selecciona una película primero");
 				  return;				  
 			  }
+			// se quita de la BD y luego de la tabla
+			  GestorBD.quitarDeLista(usuario, peliculas.get(fila), TipoLista.GUARDADAS);
 			  peliculas.remove(fila);
 			  modelo.removeRow(fila);
 			  lblGenero.setText(generoMasGuardado());
@@ -96,11 +101,10 @@ public class VentanaMiLista extends JFrame{
 			        return;
 			    }
 			    Pelicula p = peliculas.get(fila);
-
-			    // TODO (cuando exista el gestor):
-			    // gestor.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
-			    // gestor.anadirALista(usuario, p, TipoLista.PENDIENTES);
-
+			    
+			 // pasa de Mi lista a Pendientes en la BD
+			    GestorBD.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
+			    GestorBD.anadirALista(usuario, p, TipoLista.PENDIENTES);
 			    peliculas.remove(fila);
 			    modelo.removeRow(fila);
 			    JOptionPane.showMessageDialog(this, "\"" + p.getTitulo() + "\" movida a Pendientes");
@@ -108,7 +112,14 @@ public class VentanaMiLista extends JFrame{
 			});
 		  
 		  btnFicha.addActionListener(e -> {
-			    JOptionPane.showMessageDialog(this, "En desarrollo");
+			  int fila = tabla.getSelectedRow();
+			  if (fila == -1) {
+			  JOptionPane.showMessageDialog(this, "Selecciona una película primero");
+			  return;
+			  }
+			  Pelicula p = peliculas.get(fila);
+			  JOptionPane.showMessageDialog(this, p.getTitulo() + " (" + p.getAnyo() + ")\n" + p.getSinopsis(),
+			  "Ficha", JOptionPane.INFORMATION_MESSAGE);
 			});
 		  
 		  lblGenero = new JLabel(generoMasGuardado());
@@ -138,12 +149,8 @@ public class VentanaMiLista extends JFrame{
 	  
 	  
 	  public static void main(String[] args) {
-		    List<Pelicula> pruebas = new ArrayList<>();
-		    pruebas.add(new Pelicula(1, "Titanic", "James Cameron", 1997, 195,
-		            Genero.DRAMA, "Sinopsis", 9.99, 3.99));
-		    pruebas.add(new Pelicula(2, "Superbad", "Greg Mottola", 2007, 113,
-		            Genero.COMEDIA, "Sinopsis", 7.99, 2.99));
-
-		    new VentanaMiLista(null, pruebas).setVisible(true);
+		  GestorBD.inicializar();
+		  Usuario u = GestorBD.login("usuario", "1234");
+		  new VentanaMiLista(u, GestorBD.getLista(u, TipoLista.GUARDADAS)).setVisible(true);
 		}
 }
