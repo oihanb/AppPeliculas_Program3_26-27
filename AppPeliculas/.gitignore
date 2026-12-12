@@ -1,0 +1,4 @@
+/resources/db/*-journal
+/resources/db/*-wal
+/resources/db/*-shm
+/resources/db/*.db

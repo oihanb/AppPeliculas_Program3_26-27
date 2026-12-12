@@ -1,0 +1,24 @@
+titulo;director;anyo;duracion;genero;sinopsis;precio_compra;precio_alquiler
+El Padrino;Francis Ford Coppola;1972;175;DRAMA;La familia Corleone y el precio del poder.;9.99;3.99
+Pulp Fiction;Quentin Tarantino;1994;154;THRILLER;Historias cruzadas de gánsteres en Los Ángeles.;7.99;2.99
+El caballero oscuro;Christopher Nolan;2008;152;ACCION;Batman se enfrenta al caos que siembra el Joker.;8.99;3.49
+Origen;Christopher Nolan;2010;148;CIENCIA_FICCION;Un ladrón que roba secretos dentro de los sueños.;8.99;3.49
+Interstellar;Christopher Nolan;2014;169;CIENCIA_FICCION;Un viaje más allá de las estrellas para salvar a la humanidad.;9.99;3.99
+Matrix;Lana y Lilly Wachowski;1999;136;CIENCIA_FICCION;Un hacker descubre que la realidad es una simulación.;6.99;2.49
+Gladiator;Ridley Scott;2000;155;ACCION;Un general romano convertido en gladiador busca venganza.;7.99;2.99
+El viaje de Chihiro;Hayao Miyazaki;2001;125;ANIMACION;Una niña atrapada en un mundo de espíritus.;7.99;2.99
+Toy Story;John Lasseter;1995;81;ANIMACION;Los juguetes cobran vida cuando nadie mira.;5.99;1.99
+Up;Pete Docter;2009;96;ANIMACION;Un anciano viaja a Sudamérica en su casa con globos.;6.99;2.49
+Coco;Lee Unkrich;2017;105;ANIMACION;Miguel viaja a la Tierra de los Muertos.;7.99;2.99
+El resplandor;Stanley Kubrick;1980;146;TERROR;Un invierno aislados en el hotel Overlook.;6.99;2.49
+Alien;Ridley Scott;1979;117;TERROR;La tripulación del Nostromo no está sola.;6.99;2.49
+Los otros;Alejandro Amenábar;2001;104;TERROR;Una madre y sus hijos en una casa en penumbra.;5.99;1.99
+Parásitos;Bong Joon-ho;2019;132;THRILLER;Una familia pobre se infiltra en la vida de otra rica.;8.99;3.49
+La La Land;Damien Chazelle;2016;128;ROMANCE;Una actriz y un pianista persiguen sus sueños.;7.99;2.99
+Amélie;Jean-Pierre Jeunet;2001;122;ROMANCE;Una camarera de Montmartre decide cambiar vidas ajenas.;5.99;1.99
+Ocho apellidos vascos;Emilio Martínez-Lázaro;2014;98;COMEDIA;Un sevillano se hace pasar por vasco por amor.;5.99;1.99
+El laberinto del fauno;Guillermo del Toro;2006;118;FANTASIA;Una niña descubre un mundo mágico en la posguerra.;6.99;2.49
+Mad Max: Furia en la carretera;George Miller;2015;120;ACCION;Una huida a toda velocidad por el desierto.;7.99;2.99
+Regreso al futuro;Robert Zemeckis;1985;116;CIENCIA_FICCION;Marty McFly viaja a 1955 en un DeLorean.;6.99;2.49
+Forrest Gump;Robert Zemeckis;1994;142;DRAMA;La vida extraordinaria de un hombre sencillo.;6.99;2.49
+Mar adentro;Alejandro Amenábar;2004;125;DRAMA;La lucha de Ramón Sampedro por decidir sobre su vida.;5.99;1.99
