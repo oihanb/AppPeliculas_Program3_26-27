@@ -22,9 +22,7 @@ import domain.Transaccion;
 import domain.Usuario;
 import domain.Valoracion;
 
-// Base de datos de DeustoFlix (SQLite)
-// Como en clase: CONNECTION_STRING y cada método abre su conexión con try-with-resources.
-// Todo es static para usarlo desde cualquier ventana: GestorBD.getPeliculas(), GestorBD.login(...)
+
 public class GestorBD {
 
 	private static final String DB_FILE = "resources/db/deustoflix.db";
@@ -38,10 +36,6 @@ public class GestorBD {
 			System.err.println("No se pudo cargar el driver de SQLite: " + e.getMessage());
 		}
 	}
-
-	// ---------------------------------------------------------------
-	// CREAR LA BD
-	// ---------------------------------------------------------------
 
 	// Se llama desde el hilo de VentanaCarga.
 	// Si la BD no existe: crea las tablas y mete los datos de los CSV.
@@ -89,7 +83,7 @@ public class GestorBD {
 				+ "pelicula_id INTEGER NOT NULL, "
 				+ "tipo TEXT NOT NULL, "
 				+ "fecha TEXT NOT NULL, "
-				+ "prioridad INTEGER, "
+				+ "prioridad INTEGER, " // para pendientes (prioridad de que peli quieres ver antes)
 				+ "PRIMARY KEY (usuario_id, pelicula_id, tipo), "
 				+ "FOREIGN KEY (usuario_id) REFERENCES usuario(id), "
 				+ "FOREIGN KEY (pelicula_id) REFERENCES pelicula(id))";
@@ -129,8 +123,6 @@ public class GestorBD {
 		}
 	}
 
-	// Lee los CSV con GestorDatos (la carga de datos de Gonzalo) y lo mete todo en la BD:
-	// usuarios, películas, valoraciones, listas y compras de ejemplo.
 	private static void cargarDatosIniciales() {
 		GestorDatos.cargarDatos();
 
@@ -155,10 +147,6 @@ public class GestorBD {
 		}
 	}
 
-	// ---------------------------------------------------------------
-	// USUARIOS
-	// ---------------------------------------------------------------
-
 	// inserta un usuario con su id (solo para los datos iniciales)
 	private static void insertarUsuario(Usuario u) {
 		String sql = "INSERT INTO usuario (id, username, contrasena, email, rol, saldo, fecha_alta) "
@@ -178,7 +166,6 @@ public class GestorBD {
 		}
 	}
 
-	// crea un Usuario con la fila actual del ResultSet
 	private static Usuario crearUsuario(ResultSet rs) throws SQLException {
 		int id = rs.getInt("id");
 		String username = rs.getString("username");
@@ -239,7 +226,6 @@ public class GestorBD {
 	}
 
 	// Crea la cuenta (rol USUARIO y 10 € de saldo) y la devuelve con el id que le ha dado la BD.
-	// Si los datos no valen, lanza IllegalArgumentException con el mensaje para el JOptionPane.
 	public static Usuario registrar(String username, String contrasena, String email) {
 		if (username == null || username.isBlank()) {
 			throw new IllegalArgumentException("El nombre de usuario es obligatorio.");
@@ -269,11 +255,10 @@ public class GestorBD {
 			System.err.println("Error al registrar el usuario " + username + ": " + e.getMessage());
 			return null;
 		}
-		// el id lo pone la BD: se recupera con un SELECT por el nombre (como en clase)
 		return getUsuario(username);
 	}
 
-	// guarda en la BD el saldo que tiene ahora el objeto Usuario
+	// guarda en la BD el saldo que tiene ahora Usuario
 	public static boolean actualizarSaldo(Usuario u) {
 		String sql = "UPDATE usuario SET saldo = ? WHERE id = ?";
 		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
@@ -286,10 +271,6 @@ public class GestorBD {
 		}
 		return false;
 	}
-
-	// ---------------------------------------------------------------
-	// PELÍCULAS
-	// ---------------------------------------------------------------
 
 	// inserta una película con su id (solo para los datos iniciales)
 	private static void insertarPelicula(Pelicula p) {
@@ -312,7 +293,6 @@ public class GestorBD {
 		}
 	}
 
-	// crea una Pelicula con la fila actual del ResultSet
 	private static Pelicula crearPelicula(ResultSet rs) throws SQLException {
 		int id = rs.getInt("id");
 		String titulo = rs.getString("titulo");
@@ -341,7 +321,7 @@ public class GestorBD {
 			while (rs.next()) {
 				Pelicula p = crearPelicula(rs);
 
-				// sus valoraciones (un PreparedStatement dentro del bucle del otro, como en el examen)
+				// sus valoraciones
 				pstValoracion.setInt(1, p.getId());
 				ResultSet rsVal = pstValoracion.executeQuery();
 				while (rsVal.next()) {
@@ -352,7 +332,6 @@ public class GestorBD {
 					p.addValoracion(new Valoracion(nota, comentario, fecha, autor, p));
 				}
 				rsVal.close();
-
 				peliculas.add(p);
 			}
 		} catch (SQLException e) {
@@ -361,7 +340,6 @@ public class GestorBD {
 		return peliculas;
 	}
 
-	// una película por su id (null si no existe)
 	public static Pelicula getPelicula(int id) {
 		for (Pelicula p : getPeliculas()) {
 			if (p.getId() == id) {
@@ -371,7 +349,6 @@ public class GestorBD {
 		return null;
 	}
 
-	// media de las notas (sin valoraciones -> 0). La película tiene que venir de getPeliculas().
 	public static double getNotaMedia(Pelicula p) {
 		if (p.getValoraciones().isEmpty()) {
 			return 0;
@@ -400,10 +377,6 @@ public class GestorBD {
 		}
 		return null;
 	}
-
-	// ---------------------------------------------------------------
-	// LISTAS (Mi lista = GUARDADAS, PENDIENTES, VISTAS)
-	// ---------------------------------------------------------------
 
 	// las películas de una lista de un usuario
 	public static List<Pelicula> getLista(Usuario u, TipoLista tipo) {
@@ -478,11 +451,7 @@ public class GestorBD {
 		return false;
 	}
 
-	// ---------------------------------------------------------------
-	// VALORACIONES
-	// ---------------------------------------------------------------
-
-	// guarda la nota; si el usuario ya había valorado esa peli, la cambia
+	// guarda la nota y si el usuario ya había valorado esa peli, la cambia
 	public static void valorar(Valoracion v) {
 		String sqlExiste = "SELECT * FROM valoracion WHERE usuario_id = ? AND pelicula_id = ?";
 		String sqlInsert = "INSERT INTO valoracion (usuario_id, pelicula_id, nota, comentario, fecha) "
@@ -537,10 +506,6 @@ public class GestorBD {
 		return 0;
 	}
 
-	// ---------------------------------------------------------------
-	// TRANSACCIONES (compras y alquileres)
-	// ---------------------------------------------------------------
-
 	public static boolean insertarTransaccion(Transaccion t) {
 		int dias = 0;
 		if (t instanceof Alquiler) {
@@ -563,7 +528,7 @@ public class GestorBD {
 		return false;
 	}
 
-	// crea una Compra o un Alquiler con la fila actual del ResultSet
+	// crea una Compra o un Alquiler
 	private static Transaccion crearTransaccion(ResultSet rs, Usuario u, Pelicula p) throws SQLException {
 		int id = rs.getInt("id");
 		LocalDate fecha = LocalDate.parse(rs.getString("fecha"));
@@ -574,7 +539,7 @@ public class GestorBD {
 		return new Compra(id, u, p, fecha, importe);
 	}
 
-	// todas las compras y alquileres de un usuario
+	// las compras y alquileres de un usuario
 	public static List<Transaccion> getTransacciones(Usuario u) {
 		List<Transaccion> transacciones = new ArrayList<>();
 		List<Pelicula> peliculas = getPeliculas();
@@ -594,7 +559,7 @@ public class GestorBD {
 		return transacciones;
 	}
 
-	// "Comprada", "Alquilada" o null si ahora mismo no la puede ver
+	// estados de pelis: "Comprada", "Alquilada" o null si ahora mismo no la puede ver
 	public static String comoPuedeVer(Usuario u, Pelicula p) {
 		String resultado = null;
 		LocalDateTime ahora = LocalDateTime.now();
@@ -624,9 +589,6 @@ public class GestorBD {
 		return comoPuedeVer(u, p) != null;
 	}
 
-	// ---------------------------------------------------------------
-	// PRUEBA: borra la BD, la crea otra vez y enseña lo que hay
-	// ---------------------------------------------------------------
 	public static void main(String[] args) {
 		borrarBD();
 		inicializar();

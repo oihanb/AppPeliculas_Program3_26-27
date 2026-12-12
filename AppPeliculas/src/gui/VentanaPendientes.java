@@ -17,8 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTable;
-
-import db.GestorDatos;
+import db.GestorBD;
 import domain.Pelicula;
 import domain.TipoLista;
 import domain.Usuario;
@@ -61,7 +60,7 @@ public class VentanaPendientes extends JFrame {
 		lblTitulo = new JLabel("Pendientes");
 		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
 
-		modelo = new ModeloTablaPendientes(GestorDatos.getLista(usuario, TipoLista.PENDIENTES), usuario);
+		modelo = new ModeloTablaPendientes(GestorBD.getLista(usuario, TipoLista.PENDIENTES), usuario);
 		tabla = new JTable(modelo);
 		scroll = new JScrollPane(tabla);
 
@@ -112,7 +111,7 @@ public class VentanaPendientes extends JFrame {
 				if (fila == -1) {
 					JOptionPane.showMessageDialog(null, "elige una pelicula de la tabla");
 				} else {
-					GestorDatos.quitarDeLista(usuario, modelo.getPelicula(fila), TipoLista.PENDIENTES);
+					GestorBD.quitarDeLista(usuario, modelo.getPelicula(fila), TipoLista.PENDIENTES);
 					recargar();
 				}
 			}
@@ -139,22 +138,22 @@ public class VentanaPendientes extends JFrame {
 		int opcion = JOptionPane.showConfirmDialog(null, slNota, "Valorar " + p.getTitulo(),
 				JOptionPane.OK_CANCEL_OPTION);
 		if (opcion == JOptionPane.OK_OPTION) {
-			GestorDatos.valorar(new Valoracion(slNota.getValue(), "", LocalDate.now(), usuario, p));
-			GestorDatos.quitarDeLista(usuario, p, TipoLista.PENDIENTES);
-			GestorDatos.anadirALista(usuario, p, TipoLista.VISTAS);
+			GestorBD.valorar(new Valoracion(slNota.getValue(), "", LocalDate.now(), usuario, p));
+			GestorBD.quitarDeLista(usuario, p, TipoLista.PENDIENTES);
+			GestorBD.anadirALista(usuario, p, TipoLista.VISTAS);
 			recargar();
 		}
 	}
 
 	// carga el modelo pero con la lista actualizada
 	private void recargar() {
-		modelo = new ModeloTablaPendientes(GestorDatos.getLista(usuario, TipoLista.PENDIENTES), usuario);
+		modelo = new ModeloTablaPendientes(GestorBD.getLista(usuario, TipoLista.PENDIENTES), usuario);
 		tabla.setModel(modelo);
 	}
 
 	public static void main(String[] args) {
-		GestorDatos.cargarDatos();
-		Usuario u = GestorDatos.login("usuario", "1234");
+		GestorBD.inicializar();
+		Usuario u = GestorBD.login("usuario", "1234");
 		VentanaMenuPrincipal menu = new VentanaMenuPrincipal(u);
 		menu.setVisible(false);
 		new VentanaPendientes(menu);
