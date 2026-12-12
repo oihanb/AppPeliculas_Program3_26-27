@@ -9,10 +9,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.LayoutManager;
-import java.sql.SQLException;
-import java.util.Arrays;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -26,13 +22,12 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
-import db.UsuarioDAO;
+import db.GestorBD;
+import domain.Usuario;
 
 public final class VentanaLoginRegistro extends JFrame {
 	private static final long serialVersionUID = 1L;
 	private static final Color AMARILLO = new Color(255, 241, 181);
-	private static final Logger LOG = Logger.getLogger(VentanaLoginRegistro.class.getName());
-	private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
 	
 	
@@ -60,26 +55,22 @@ public final class VentanaLoginRegistro extends JFrame {
 		registro.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		
 		entrar.addActionListener(e -> {
-			char[] password = passw.getPassword();
+			String username = usuario.getText().trim();
+			String contrasena = new String(passw.getPassword());
+			passw.setText("");
 
-			String autenticado;
-			
-			try {
-				autenticado = this.usuarioDAO.autenticar(usuario.getText(), password);
-			} catch (SQLException ex) {
-				mostrarErrorBD(this, "iniciar sesión", ex);
+			if (username.isEmpty() || contrasena.isEmpty()) {
+				mostrarAviso(this, "Introduce el usuario y la contraseña.");
 				return;
-			} catch (IllegalArgumentException ex) {
-				mostrarError(ex);
-				return;
-			} finally {
-				Arrays.fill(password, '\0');
-				passw.setText("");
 			}
-			
+			// login contra la BD: devuelve el Usuario o null
+			Usuario u = GestorBD.login(username, contrasena);
+			if (u == null) {
+				mostrarAviso(this, "Usuario o contraseña incorrectos.");
+				return;
+			}
 			dispose();
-			JOptionPane.showMessageDialog(null, "Sesión iniciada como " + autenticado,
-					"AppPeliculas", JOptionPane.INFORMATION_MESSAGE);
+			new VentanaMenuPrincipal(u);
 		});
 		
 		registro.addActionListener(e -> mostrarRegistro(usuario.getText()));
@@ -117,30 +108,30 @@ public final class VentanaLoginRegistro extends JFrame {
 		JButton cancelar = crearBoton("Cancelar", false);
 		
 		registrar.addActionListener(e -> {
-			char[] password = passw.getPassword();
-			char[] repetida = confirmacion.getPassword();
+			String contrasena = new String(passw.getPassword());
+			String repetida = new String(confirmacion.getPassword());
+			passw.setText("");
+			confirmacion.setText("");
 
-			String creado;
+			if (!contrasena.equals(repetida)) {
+				mostrarAviso(dialogo, "Las contraseñas no coinciden.");
+				return;
+			}
+			Usuario creado;
 			try {
-				if (!Arrays.equals(password, repetida)) {
-					throw new IllegalArgumentException("Las contraseñas no coinciden.");
-				}
-				creado = this.usuarioDAO.registrar(usuario.getText(), correo.getText(), password);
-			} catch (SQLException ex) {
-				mostrarErrorBD(dialogo, "crear la cuenta", ex);
-				return;
+				// si algún dato no vale, GestorBD lanza IllegalArgumentException con el motivo
+				creado = GestorBD.registrar(usuario.getText(), contrasena, correo.getText());
 			} catch (IllegalArgumentException ex) {
-				JOptionPane.showMessageDialog(dialogo, ex.getMessage(), "Revisa los datos",
-						JOptionPane.WARNING_MESSAGE);
+				mostrarAviso(dialogo, ex.getMessage());
 				return;
-			} finally {
-				Arrays.fill(password, '\0');
-				Arrays.fill(repetida, '\0');
-				passw.setText("");
-				confirmacion.setText("");
+			}
+			if (creado == null) {
+				JOptionPane.showMessageDialog(dialogo, "No se pudo crear la cuenta por un error de la base de datos.",
+						"Error de base de datos", JOptionPane.ERROR_MESSAGE);
+				return;
 			}
 			dialogo.dispose();
-			mostrarLogin(creado);
+			mostrarLogin(creado.getUsername());
 			JOptionPane.showMessageDialog(this, "Cuenta creada. Ya puedes iniciar sesión.");
 		});
 		
@@ -204,14 +195,7 @@ public final class VentanaLoginRegistro extends JFrame {
 		panel.add(fila);
 	}
 
-	private void mostrarErrorBD(Component ventana, String accion, SQLException ex) {
-		LOG.log(Level.WARNING, "Error de SQLite al intentar " + accion, ex);
-		JOptionPane.showMessageDialog(ventana,
-				"No se pudo " + accion + " por un error al acceder a la base de datos.",
-				"Error de base de datos", JOptionPane.ERROR_MESSAGE);
-	}
-
-	private void mostrarError(IllegalArgumentException ex) {
-		JOptionPane.showMessageDialog(this, ex.getMessage(), "Revisa los datos", JOptionPane.WARNING_MESSAGE);
+	private void mostrarAviso(Component ventana, String mensaje) {
+		JOptionPane.showMessageDialog(ventana, mensaje, "Revisa los datos", JOptionPane.WARNING_MESSAGE);
 	}
 }
