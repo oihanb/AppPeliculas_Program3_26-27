@@ -1,6 +1,7 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -26,7 +27,6 @@ import domain.Usuario;
 
 public class VentanaCatalogo extends JFrame {
 	private static final long serialVersionUID = 1L;
-	private static final Color AMARILLO = new Color(255, 241, 181);
 
 	private VentanaMenuPrincipal menu;
 	private Usuario usuario;
@@ -84,7 +84,7 @@ public class VentanaCatalogo extends JFrame {
 
 		lblResumen = new JLabel(GestorDatos.getPeliculas().size() + " películas");
 		btnVerFicha = new JButton("Ver ficha");
-		btnVerFicha.setBackground(AMARILLO);
+		btnVerFicha.setBackground(Color.LIGHT_GRAY);
 
 		// comp a paneles
 		pArriba.add(btnVolver);
