@@ -2,10 +2,8 @@ package gui;
 
 import java.util.Arrays;
 import java.util.List;
-
 import javax.swing.table.DefaultTableModel;
-
-import db.GestorDatos;
+import db.GestorBD;
 import domain.Pelicula;
 
 public class ModeloTablaCatalogo extends DefaultTableModel {
@@ -55,7 +53,7 @@ public class ModeloTablaCatalogo extends DefaultTableModel {
 		case 3:
 			return p.getDuracionTexto();
 		case 4:
-			return GestorDatos.getNotaMedia(p);
+			return GestorBD.getNotaMedia(p);
 		default:
 			return null;
 		}

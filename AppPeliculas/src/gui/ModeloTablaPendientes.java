@@ -2,10 +2,8 @@ package gui;
 
 import java.util.Arrays;
 import java.util.List;
-
 import javax.swing.table.DefaultTableModel;
-
-import db.GestorDatos;
+import db.GestorBD;
 import domain.Pelicula;
 import domain.Usuario;
 
@@ -54,7 +52,7 @@ public class ModeloTablaPendientes extends DefaultTableModel {
 			return p.getDuracionTexto();
 		case 2:
 			// comprada, alquilada o null
-			String como = GestorDatos.comoPuedeVer(usuario, p);
+			String como = GestorBD.comoPuedeVer(usuario, p);
 			if (como == null) {
 				return "No";
 			}
