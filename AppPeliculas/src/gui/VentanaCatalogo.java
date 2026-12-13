@@ -2,6 +2,7 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -18,6 +19,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.table.TableCellRenderer;
+
 import db.GestorBD;
 import domain.Genero;
 import domain.Pelicula;
@@ -104,6 +107,55 @@ public class VentanaCatalogo extends JFrame {
 		pBotones.add(btnVerFicha);
 		pSur.add(pBotones, BorderLayout.EAST);
 		
+		// renderer de jtable
+		// centrar año, duracion, nota / color segun la nota
+		tabla.setRowHeight(25);
+		tabla.setDefaultRenderer(Object.class, new TableCellRenderer() {
+			
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+					int row, int column) {
+				// TODO Auto-generated method stub
+				JLabel l = new JLabel(value.toString());
+				l.setOpaque(true);
+				l.setBackground(Color.WHITE);
+				if(column >= 2) {
+					l.setHorizontalAlignment(JLabel.CENTER);
+				}
+				if(column == 4) {
+					double nota = (double) value;
+					// un decimal solo
+					l.setText(String.format("%.1f", nota)); 
+					if(nota >= 4.5) {
+						l.setForeground(Color.GREEN);
+					}else if(nota < 3.5) {
+						l.setForeground(Color.RED);
+					}
+				}
+				if(isSelected) {
+					l.setBackground(table.getSelectionBackground());
+				}
+				return l;
+			}
+		});
+		
+		//renderer de cabecera --> color de fondo y de letra
+		tabla.getTableHeader().setDefaultRenderer(new TableCellRenderer() {
+			
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+					int row, int column) {
+				// TODO Auto-generated method stub
+				JLabel l = new JLabel(value.toString());
+				l.setOpaque(true);
+				l.setBackground(Color.DARK_GRAY);
+				l.setForeground(Color.WHITE);
+				l.setHorizontalAlignment(JLabel.CENTER);
+				return l;
+			}
+		});
+		
+		tabla.getTableHeader().setReorderingAllowed(false);;
 		
 		//listeners
 		btnMiLista.addActionListener(new ActionListener() {

@@ -2,11 +2,13 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.time.LocalDate;
+import java.util.Iterator;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -17,6 +19,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTable;
+import javax.swing.table.TableCellRenderer;
+
 import db.GestorBD;
 import domain.Pelicula;
 import domain.TipoLista;
@@ -79,7 +83,51 @@ public class VentanaPendientes extends JFrame {
 		pBotones.add(btnMaraton);
 		pSur.add(lblResumen, BorderLayout.WEST);
 		pSur.add(pBotones, BorderLayout.EAST);
-
+		
+		//renderer de la tabla
+		tabla.setRowHeight(25);
+		tabla.setDefaultRenderer(Object.class, new TableCellRenderer() {
+			
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+					int row, int column) {
+				// TODO Auto-generated method stub
+				JLabel l = new JLabel(value.toString());
+				l.setOpaque(true);
+				l.setBackground(Color.WHITE);
+				if(column == 2) {
+					l.setHorizontalAlignment(JLabel.CENTER);
+					if(value.toString().equals("No")) {
+						l.setForeground(Color.RED);
+					}else {
+						l.setForeground(Color.GREEN);
+					}
+				}
+				if(isSelected) {
+					l.setBackground(table.getSelectionBackground());
+				}
+				return l;
+			}
+		});
+		
+		//renderer de cabecera
+		tabla.getTableHeader().setDefaultRenderer(new TableCellRenderer() {
+			
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+					int row, int column) {
+				// TODO Auto-generated method stub
+				JLabel l = new JLabel(value.toString());
+				l.setOpaque(true);
+				l.setBackground(Color.DARK_GRAY);
+				l.setForeground(Color.WHITE);
+				l.setHorizontalAlignment(JLabel.CENTER);
+				return l;
+			}
+		});
+		
+		tabla.getTableHeader().setReorderingAllowed(false);
+		
 		//listeners
 		btnVolver.addActionListener(new ActionListener() {
 
@@ -117,16 +165,18 @@ public class VentanaPendientes extends JFrame {
 			}
 		});
 
-		// TODO
-		// aqui abriremos futura ventana maraton
-//		btnMaraton.addActionListener(new ActionListener() {
-//
-//			@Override
-//			public void actionPerformed(ActionEvent e) {
-//				
-//			}
-//		});
-
+		// TODO maratón
+		// de momento solo un aviso
+		btnMaraton.addActionListener(new ActionListener() {
+			
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				// TODO Auto-generated method stub
+				JOptionPane.showMessageDialog(null, "la ventana Maratón está en desarrollo");
+			}
+		});
+		
+		recuentoPen();
 		setVisible(true);
 	}
 
@@ -149,6 +199,19 @@ public class VentanaPendientes extends JFrame {
 	private void recargar() {
 		modelo = new ModeloTablaPendientes(GestorBD.getLista(usuario, TipoLista.PENDIENTES), usuario);
 		tabla.setModel(modelo);
+		recuentoPen();
+	}
+	
+	// nº de pelis pendientes y cuantas se pueden ver
+	private void recuentoPen() {
+		int total = modelo.getRowCount();
+		int disponibles = 0;
+		for (int i = 0; i < total; i++) {
+			if(GestorBD.puedeVer(usuario, modelo.getPelicula(i))) {
+				disponibles++;
+			}
+		}
+		lblResumen.setText(total+ " pendiente, "+ disponibles+ " la(s) puedes ver ya");
 	}
 
 	public static void main(String[] args) {
