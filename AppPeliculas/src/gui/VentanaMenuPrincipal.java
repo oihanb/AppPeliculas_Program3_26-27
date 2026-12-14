@@ -105,8 +105,8 @@ public class VentanaMenuPrincipal extends JFrame {
 		btnComprar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				JOptionPane.showMessageDialog(null, "la ventana de Comprar y Alquilar pelis todavia está en desarrollo");
-				// NOTA: aqui irá la ventana de ComprarAlquilar cuando esté lista TODO
+				new VentanaComprarAlquilar(VentanaMenuPrincipal.this).setVisible(true);
+				setVisible(false);
 			}
 		});
 		btnMaraton.addActionListener(new ActionListener() {
