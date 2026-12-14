@@ -3,15 +3,19 @@ package gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
+import java.io.File;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -38,6 +42,7 @@ public class VentanaPerfil extends JFrame{
 	private List<Transaccion> transacciones;
 	private DefaultTableModel modelo;
 	private JLabel lblSaldo;
+	private JLabel lblFoto;
 	private VentanaMenuPrincipal menu;
 		
 		public VentanaPerfil(VentanaMenuPrincipal menu) {
@@ -56,15 +61,42 @@ public class VentanaPerfil extends JFrame{
 		JButton btnVolver = new JButton("Volver");
 		JLabel lblTitulo = new JLabel("Mi perfil");
 		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
-
-		JPanel panelBoton = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-		panelBoton.add(btnVolver);
-		panelBoton.add(lblTitulo);
+		
 		JButton btnRecargar = new JButton("Recargar saldo");
-		panelBoton.add(btnRecargar);
+
+		// Volver y título
+		JPanel panelIzq = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+		panelIzq.add(btnVolver);
+		panelIzq.add(lblTitulo);
+
+		//Recargar saldo
+		JPanel panelDer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
+		panelDer.add(btnRecargar);
+
+		// barra superior con las dos zonas
+		JPanel pArriba = new JPanel(new BorderLayout());
+		pArriba.add(panelIzq, BorderLayout.WEST);
+		pArriba.add(panelDer, BorderLayout.EAST);
+
+		// foto
+		lblFoto = new JLabel("Sin foto", SwingConstants.CENTER);
+		Dimension tam = new Dimension(140, 140);
+		lblFoto.setPreferredSize(tam);
+		lblFoto.setMinimumSize(tam);
+		lblFoto.setMaximumSize(tam);
+		lblFoto.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+
+		JPanel panelFoto = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 5));
+		panelFoto.add(lblFoto);
+
+		// datos a la izquierda, foto a la derecha
+		JPanel panelDatosFoto = new JPanel(new GridLayout(1, 2, 10, 0));
+		panelDatosFoto.add(crearPanelDatos());
+		panelDatosFoto.add(panelFoto);
+
 		JPanel panelNorte = new JPanel(new BorderLayout());
-		panelNorte.add(panelBoton, BorderLayout.NORTH);
-		panelNorte.add(crearPanelDatos(), BorderLayout.CENTER);
+		panelNorte.add(pArriba, BorderLayout.NORTH);
+		panelNorte.add(panelDatosFoto, BorderLayout.CENTER);
 		add(panelNorte, BorderLayout.NORTH);
 		
 		
@@ -111,34 +143,32 @@ public class VentanaPerfil extends JFrame{
 		});
 		
 		Collections.sort(transacciones);
+		mostrarFoto();
 	}
 	
-	private JPanel crearPanelDatos() {
-		JPanel panel = new JPanel(new GridLayout(4,2,5,5));
-		panel.setBorder(BorderFactory.createCompoundBorder(
-		        BorderFactory.createEmptyBorder(0, 10, 0, 10),
-		        BorderFactory.createTitledBorder("Mis datos")));
-		
-		panel.add(new JLabel("Usuario: "));
-		panel.add(new JLabel(usuario.getUsername()));
-		
-		panel.add(new JLabel("Email: "));
-		panel.add(new JLabel(usuario.getEmail()));
-		
-		panel.add(new JLabel("Fecha de alta: "));
-		panel.add(new JLabel(usuario.getFechaAlta().toString()));
-		
-		panel.add(new JLabel("Saldo: "));
-		lblSaldo = new JLabel();
-		panel.add(lblSaldo);
-		actualizarSaldo();
-		
-		return panel;	
-	}
+		private JPanel crearPanelDatos() {
+		    JPanel panel = new JPanel(new GridLayout(4, 1, 5, 5));
+		    panel.setBorder(BorderFactory.createCompoundBorder(
+		            BorderFactory.createEmptyBorder(0, 10, 0, 10),
+		            BorderFactory.createTitledBorder("Mis datos")));
+
+		    panel.add(new JLabel("Usuario: " + usuario.getUsername()));
+		    panel.add(new JLabel("Email: " + usuario.getEmail()));
+		    panel.add(new JLabel("Fecha de alta: " + usuario.getFechaAlta()));
+
+		    JPanel filaSaldo = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+		    filaSaldo.add(new JLabel("Saldo: "));
+		    lblSaldo = new JLabel();
+		    filaSaldo.add(lblSaldo);
+		    panel.add(filaSaldo);
+		    actualizarSaldo();
+
+		    return panel;
+		}
 	
 	private void actualizarSaldo() {
 		double saldo = usuario.getSaldo();
-		lblSaldo.setText(String.format("%.2f", saldo));
+		lblSaldo.setText(String.format("%.2f €", saldo));
 		if(saldo < 5) {
 			lblSaldo.setForeground(Color.RED);
 		}else if(saldo < 20){
@@ -238,7 +268,7 @@ public class VentanaPerfil extends JFrame{
 		
 		String textCara = "---";
 		if(masCara !=null) {
-			textCara = masCara.getPelicula().getTitulo() + "( "+ String.format("%.2f", masCara.getImporte()) + " )";
+			textCara = masCara.getPelicula().getTitulo() + "("+ String.format("%.2f", masCara.getImporte()) + ")";
 		}
 		
 		
@@ -252,14 +282,14 @@ public class VentanaPerfil extends JFrame{
 			}
 		}
 		if(mejor != null) {
-			textGenero = mejor + "( "+ cont + " )";
+			textGenero = mejor + "("+ cont + ")";
 		}
 		
 		
 		String textUltima = "---";
 		if(!transacciones.isEmpty()) {
 			Transaccion ultima = transacciones.get(0);
-			textUltima = ultima.getPelicula().getTitulo() + "( " + ultima.getFecha()+ " )";
+			textUltima = ultima.getPelicula().getTitulo() + "(" + ultima.getFecha()+ ")";
 		}
 		
 		
@@ -280,15 +310,42 @@ public class VentanaPerfil extends JFrame{
 		JLabel lblPeliV = new JLabel("Películas vistas: " + vistas);
 		JLabel lblPeliP = new JLabel("Películas pendientes: " + pendientes);
 		
-		add(lblPos, panel);
-		add(lblAlq, panel);
-		add(lblGastoCom, panel);
-		add(lblGastoAlq, panel);
-		add(lblTotal, panel);
-		add(lblCara, panel);
-		add(lblMasGen, panel);
-		add(lblUltimaOp, panel);
+		panel.add(lblPos);
+		panel.add(lblAlq);
+		panel.add(lblGastoCom);
+		panel.add(lblGastoAlq);
+		panel.add(lblTotal);
+		panel.add(lblCara);
+		panel.add(lblMasGen);
+		panel.add(lblUltimaOp);
+		panel.add(lblPeliV);
+		panel.add(lblPeliP);
 		return panel;
+	}
+	
+	private ImageIcon cargarFoto() {
+	    File f = new File("resources/img/usuarios/" + usuario.getUsername() + ".jpg");
+	    if (!f.exists()) {
+	        return null;
+	    }
+	    Image img = new ImageIcon(f.getPath()).getImage()
+	            .getScaledInstance(138, 138, Image.SCALE_SMOOTH);
+	    return new ImageIcon(img);
+	}
+
+	private void mostrarFoto() {
+	    ImageIcon icono = cargarFoto();
+	    if (icono == null) {
+	        ponerSinFoto();
+	    } else {
+	        lblFoto.setText("");
+	        lblFoto.setIcon(icono);
+	    }
+	}
+
+	private void ponerSinFoto() {
+	    lblFoto.setIcon(null);
+	    lblFoto.setText("Sin foto");
 	}
 	
 	public static void main(String[] args) {

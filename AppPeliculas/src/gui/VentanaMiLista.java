@@ -158,7 +158,7 @@ public class VentanaMiLista extends JFrame{
 			        if(nota == 0) {
 			        	setText("-");
 			        }else {
-			        	String.format("%.1f", nota);
+			        	setText(String.format("%.1f", nota));
 			        }
 			        
 			        setHorizontalAlignment(SwingConstants.CENTER);
@@ -235,113 +235,25 @@ public class VentanaMiLista extends JFrame{
 		  panelEste.add(columna, BorderLayout.NORTH);
 		  add(panelEste, BorderLayout.EAST);
 		  
-		  
-		  
-		  for(Pelicula p : peliculas) {
-			  String vista = "";
-			  if(GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
-				  vista = "V";
-			  }				  
-			  modelo.addRow(new Object[] {
-					  p.getTitulo(), p.getGenero().toString(), p.getDuracionMin(), GestorBD.getNotaMedia(p),
-					   vista
-			  });
-		  }
-		  
-		  
+		  cargarTabla();
+
 		  tabla.getSelectionModel().addListSelectionListener(e -> {
-			    if (e.getValueIsAdjusting()) {
-			        return;
-			    }
-			    int fila = tabla.getSelectedRow();
-			    if (fila == -1) {
-			        lblPoster.setIcon(null);
-			        lblPoster.setText("Sin imagen");
-			        return;
-			    }
-			    fila = tabla.convertRowIndexToModel(fila);
-			    ImageIcon icono = cargarPoster(peliculas.get(fila));
-			    if (icono == null) {
-			        lblPoster.setIcon(null);
-			        lblPoster.setText("Sin imagen");
-			    } else {
-			        lblPoster.setText("");
-			        lblPoster.setIcon(icono);
+			    if (!e.getValueIsAdjusting()) {
+			        mostrarPoster();
 			    }
 			});
+
+		  btnQuitar.addActionListener(e -> quitarPelicula());
+		  btnMasTarde.addActionListener(e -> moverAPendientes());
+		  btnFicha.addActionListener(e -> verFicha());
+		  btnVista.addActionListener(e -> cambiarVista());
 		  
-		  btnQuitar.addActionListener(e ->{
-			  int fila = tabla.getSelectedRow();
-			  if(fila== -1){
-				  JOptionPane.showMessageDialog(this, "Selecciona una película primero");
-				  return;				  
-			  }
-			  fila = tabla.convertRowIndexToModel(fila);
-			  Pelicula p = peliculas.get(fila);
-			  int opcion = JOptionPane.showConfirmDialog(this, 
-					  "¿Quitar \""+ p.getTitulo()+ "\"de Mi lista?",
-					  "Confirmar", JOptionPane.YES_NO_OPTION);
-			  if(opcion != JOptionPane.YES_OPTION) {
-				  return;
-			  }
-			  
-			// se quita de la BD y luego de la tabla
-			  GestorBD.quitarDeLista(usuario, peliculas.get(fila), TipoLista.GUARDADAS);
-			  peliculas.remove(fila);
-			  modelo.removeRow(fila);
-			  lblGenero.setText(generoMasGuardado());
-			  lblAntigua.setText(masAntigua());
-			  actualizarVista();
-		  });
 		  
-		  btnMasTarde.addActionListener(e -> {
-			    int fila = tabla.getSelectedRow();
-			    if (fila == -1) {
-			        JOptionPane.showMessageDialog(this, "Selecciona una película primero");
-			        return;
-			    }
-			    fila = tabla.convertRowIndexToModel(fila);
-			    Pelicula p = peliculas.get(fila);
-			 // pasa de Mi lista a Pendientes en la BD
-			    GestorBD.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
-			    GestorBD.anadirALista(usuario, p, TipoLista.PENDIENTES);
-			    peliculas.remove(fila);
-			    modelo.removeRow(fila);
-			    JOptionPane.showMessageDialog(this, "\"" + p.getTitulo() + "\" movida a Pendientes");
-			    lblGenero.setText(generoMasGuardado());
-			    lblAntigua.setText(masAntigua());
-			    actualizarVista();
-			});
 		  
-		  btnFicha.addActionListener(e -> {
-			  int fila = tabla.getSelectedRow();
-			  if (fila == -1) {
-			  JOptionPane.showMessageDialog(this, "Selecciona una película primero");
-			  return;
-			  }
-			  fila = tabla.convertRowIndexToModel(fila);
-			  Pelicula p = peliculas.get(fila);
-			  JOptionPane.showMessageDialog(this, p.getTitulo() + " (" + p.getAnyo() + ")\n" + p.getSinopsis(),
-			  "Ficha", JOptionPane.INFORMATION_MESSAGE);
-			});
 		  
-		  btnVista.addActionListener(e ->{
-			  int fila = tabla.getSelectedRow();
-			  if(fila ==-1) {
-				  JOptionPane.showMessageDialog(this, "Sellecciona una película primero");
-				  return;
-			  }
-			  fila = tabla.convertRowIndexToModel(fila);
-			  Pelicula p = peliculas.get(fila);
-			  
-			  if(GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
-				  GestorBD.quitarDeLista(usuario, p, TipoLista.VISTAS);
-				  modelo.setValueAt("", fila, 4);
-			  }else {
-				  GestorBD.anadirALista(usuario, p, TipoLista.VISTAS);
-				  modelo.setValueAt("V", fila, 4);
-			  }
-		  });
+		  
+		  
+		  
 		  
 		  lblGenero = new JLabel(generoMasGuardado());
 		  lblGenero.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
@@ -392,6 +304,39 @@ public class VentanaMiLista extends JFrame{
 		  return "Género mas guardado: " + mejor + " ("+max+")";
 	  }
 	  
+	  
+	// texto de la última columna: "V" si está vista, vacío si no
+	  private String textoVista(Pelicula p) {
+	      if (GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
+	          return "V";
+	      }
+	      return "";
+	  }
+
+	  private void cargarTabla() {
+		    modelo.setRowCount(0);
+
+		    for (Pelicula p : peliculas) {
+		        modelo.addRow(new Object[] {
+		            p.getTitulo(),
+		            p.getGenero().toString(),
+		            p.getDuracionMin(),
+		            GestorBD.getNotaMedia(p),
+		            textoVista(p)
+		        });
+		    }
+		}
+	  
+	  private Pelicula getPeliculaSeleccionada() {
+		    int fila = tabla.getSelectedRow();
+		    if (fila == -1) {
+		        JOptionPane.showMessageDialog(this, "Selecciona una película primero");
+		        return null;
+		    }
+		    fila = tabla.convertRowIndexToModel(fila);
+		    return peliculas.get(fila);
+		}
+	  
 	  private void actualizarVista() {
 		  if(peliculas.isEmpty()) {
 			  cardLayout.show(panelCentro, "VACIA");
@@ -399,6 +344,95 @@ public class VentanaMiLista extends JFrame{
 			  cardLayout.show(panelCentro,  "TABLA");
 		  }
 	  }
+	  
+	  private void quitarPelicula() {
+		    Pelicula p = getPeliculaSeleccionada();
+		    if (p == null) {
+		        return;
+		    }
+
+		    int opcion = JOptionPane.showConfirmDialog(this,
+		            "¿Quitar \"" + p.getTitulo() + "\" de Mi lista?",
+		            "Confirmar", JOptionPane.YES_NO_OPTION);
+		    if (opcion != JOptionPane.YES_OPTION) {
+		        return;
+		    }
+
+		    GestorBD.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
+		    peliculas.remove(p);
+		    cargarTabla();
+		    actualizarTextos();
+		}
+
+		private void moverAPendientes() {
+		    Pelicula p = getPeliculaSeleccionada();
+		    if (p == null) {
+		        return;
+		    }
+
+		    GestorBD.quitarDeLista(usuario, p, TipoLista.GUARDADAS);
+		    GestorBD.anadirALista(usuario, p, TipoLista.PENDIENTES);
+		    peliculas.remove(p);
+		    cargarTabla();
+		    actualizarTextos();
+		    JOptionPane.showMessageDialog(this, "\"" + p.getTitulo() + "\" movida a Pendientes");
+		}
+
+		private void verFicha() {
+		    Pelicula p = getPeliculaSeleccionada();
+		    if (p == null) {
+		        return;
+		    }
+
+		    JOptionPane.showMessageDialog(this,
+		            p.getTitulo() + " (" + p.getAnyo() + ")\n" + p.getSinopsis(),
+		            "Ficha", JOptionPane.INFORMATION_MESSAGE);
+		}
+
+		private void cambiarVista() {
+		    Pelicula p = getPeliculaSeleccionada();
+		    if (p == null) {
+		        return;
+		    }
+
+		    if (GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
+		        GestorBD.quitarDeLista(usuario, p, TipoLista.VISTAS);
+		    } else {
+		        GestorBD.anadirALista(usuario, p, TipoLista.VISTAS);
+		    }
+		    cargarTabla();
+		}
+
+		private void actualizarTextos() {
+		    lblContador.setText("(" + peliculas.size() + ")");
+		    lblGenero.setText(generoMasGuardado());
+		    lblAntigua.setText(masAntigua());
+		    lblCorta.setText(durMasLarga(false));
+		    lblLarga.setText(durMasLarga(true));
+		    actualizarVista();
+		}
+
+		private void mostrarPoster() {
+		    int fila = tabla.getSelectedRow();
+		    if (fila == -1) {
+		        ponerSinImagen();
+		        return;
+		    }
+
+		    fila = tabla.convertRowIndexToModel(fila);
+		    ImageIcon icono = cargarPoster(peliculas.get(fila));
+		    if (icono == null) {
+		        ponerSinImagen();
+		    } else {
+		        lblPoster.setText("");
+		        lblPoster.setIcon(icono);
+		    }
+		}
+
+		private void ponerSinImagen() {
+		    lblPoster.setIcon(null);
+		    lblPoster.setText("Sin imagen");
+		}
 	  
 	  private String masAntigua() {
 		  Pelicula p = GestorBD.getPeliculaMasAntigua(usuario, TipoLista.GUARDADAS);
