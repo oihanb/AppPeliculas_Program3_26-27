@@ -56,6 +56,10 @@ public class Usuario {
 	public double getSaldo() {
 		return saldo;
 	}
+	
+	public void setSaldo(double saldo) {
+		this.saldo = saldo;
+	}
 
 	public LocalDate getFechaAlta() {
 		return fechaAlta;
@@ -84,10 +88,20 @@ public class Usuario {
 
 	// METODOS
 	
-	// comprobar contraseña
-	// si es admin
-	// pagar
-	// recargar
+	public void recargar(double cantidad) {
+		if(!(cantidad>0)||Double.isInfinite(cantidad)) {
+			throw new IllegalArgumentException("la cantidad a recargar debe ser mayor que 0");
+		}
+		this.saldo += cantidad;		
+	}
+	
+	public boolean pagar(double importe) {
+		if(!(importe>0)||importe>saldo) {
+			return false;
+		}
+		this.saldo -= importe;
+		return true;
+	}
 	
 	
 	
