@@ -6,7 +6,6 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.util.ArrayList;
 import java.util.List;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -81,6 +80,12 @@ public class VentanaCatalogo extends JFrame {
 		lblGenero = new JLabel("Género:");
 		cbGenero = new JComboBox<String>();
 		cbGenero.addItem("Todos");
+		
+		// quitar cuando este listo el filtro
+		cbGenero.addItem("Filtro en desarrollo");
+		cbGenero.setSelectedItem("Filtro en desarrollo");
+		txtBuscar.setText("Filtro en desarrollo");
+		
 		// metemos todos los generos
 		for (Genero g : Genero.values()) { 
 			cbGenero.addItem(g.toString());
