@@ -63,20 +63,28 @@ public class VentanaCarga extends JFrame {
 
 			@Override
 			public void run() {
-				String[] pasos = { "leyendo users", "cargando pelis", "preparando valoraciones", "Todo Listo" };
-				for (int i = 0; i <= 100; i++) {
-					if (i == 30) {
-						//ahora con gestorBD
-						GestorBD.inicializar();
-					}
+				lblEstado.setText("Preparando la BD...");
+				GestorBD.inicializar();
+				
+				for (int i = 0; i < 99; i++) {
 					pbCarga.setValue(i);
-					lblEstado.setText(pasos[i / 26]); // 0-25, 26-51, 52-77, 78-100
+					if(i < 25) {
+						lblEstado.setText("Cargando users...");
+					}else if(i < 50) {
+						lblEstado.setText("Cargando peliculas...");
+					}else if(i < 75) {
+						lblEstado.setText("Cargando valoraciones...");
+					}else {
+						lblEstado.setText("Ya casi está");
+					}
 					try {
-						Thread.sleep(40); 
+						Thread.sleep(60); // (60ms) --> 0.06 x iteración --> 0.06 x 100 = 6s
 					} catch (InterruptedException e) {
+						// TODO Auto-generated catch block
 						e.printStackTrace();
 					}
 				}
+				
 				// se cierra la de carga y se abre la de login/reg 
 				// NOTA: opción de cambiar el orden y que primero vaya el login/reg al iniciar y despues se
 				// abra la de carga
