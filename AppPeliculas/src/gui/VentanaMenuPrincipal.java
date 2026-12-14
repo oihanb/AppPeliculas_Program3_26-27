@@ -9,17 +9,13 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.time.LocalDate;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-
-import db.GestorDatos;
-import domain.Rol;
+import db.GestorBD;
 import domain.TipoLista;
 import domain.Usuario;
 
@@ -103,13 +99,14 @@ public class VentanaMenuPrincipal extends JFrame {
 		btnMiLista.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				new VentanaMiLista(usuario, GestorDatos.getLista(usuario, TipoLista.GUARDADAS)).setVisible(true);
+				new VentanaMiLista(usuario, GestorBD.getLista(usuario, TipoLista.GUARDADAS)).setVisible(true);;
 			}
 		});
 		btnComprar.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				JOptionPane.showMessageDialog(null, "la ventana de Comprar y Alquilar pelis todavia está en desarrollo");
+				new VentanaComprarAlquilar(VentanaMenuPrincipal.this).setVisible(true);
+				setVisible(false);
 			}
 		});
 		btnMaraton.addActionListener(new ActionListener() {
@@ -169,8 +166,8 @@ public class VentanaMenuPrincipal extends JFrame {
 		int opcion = JOptionPane.showConfirmDialog(null, "Te vas ya?", "Cerrar sesión", JOptionPane.YES_NO_OPTION);
 		if (opcion == 0) {
 			dispose();
-			// Aqui abriremos luego la de login/reg
-			System.exit(0);
+			// vuelve a la ventana de login
+			new VentanaLoginRegistro().setVisible(true); // igual cambiamos orden login/registro <--> carga
 		}
 	}
 
@@ -201,7 +198,8 @@ public class VentanaMenuPrincipal extends JFrame {
 	}
 
 	public static void main(String[] args) {
-		Usuario u = new Usuario(2, "usuario", "1234", "usuario@opendeusto.es", Rol.USUARIO, 25, LocalDate.now());
+		GestorBD.inicializar();
+		Usuario u = GestorBD.login("usuario", "1234");
 		new VentanaMenuPrincipal(u);
 	}
 }
