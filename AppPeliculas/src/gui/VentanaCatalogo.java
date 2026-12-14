@@ -6,9 +6,15 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.List;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -191,14 +197,86 @@ public class VentanaCatalogo extends JFrame {
 					JOptionPane.showMessageDialog(null, "Selecciona una película de la tabla.");
 				} else {
 					// cuando la tengamos abriremos la ventana de la ficha de la peli aqui
-					Pelicula p = modelo.getPelicula(fila);
-					JOptionPane.showMessageDialog(null, p.getTitulo() + " (" + p.getAnyo() + ")\n" 
-					+ p.getSinopsis(), "Ficha", JOptionPane.INFORMATION_MESSAGE);
+					verFicha(modelo.getPelicula(fila));
 				}
 			}
 		});
-
+		
+		// doble clic para ver la ficha (de momento datos varios) de una pelicula
+		tabla.addMouseListener(new MouseListener() {
+			
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				// TODO Auto-generated method stub
+			}
+			
+			@Override
+			public void mousePressed(MouseEvent e) {
+				// TODO Auto-generated method stub
+			}
+			
+			@Override
+			public void mouseExited(MouseEvent e) {
+				// TODO Auto-generated method stub	
+			}
+			
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				// TODO Auto-generated method stub	
+			}
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				// TODO Auto-generated method stub
+				if(e.getClickCount() == 2) {
+					int fila = tabla.rowAtPoint(e.getPoint());
+					if(fila != -1) {
+						verFicha(modelo.getPelicula(fila));
+					}
+				}
+			}
+		});;
+		
+		cbGenero.addActionListener(new ActionListener() {
+			
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				// filtrar() TODO
+			}
+		});
+		
+		txtBuscar.addKeyListener(new KeyListener() {
+			
+			@Override
+			public void keyTyped(KeyEvent e) {				
+			}
+			
+			@Override
+			public void keyReleased(KeyEvent e) {
+				// para el filtro TODO
+				// aqui irá filtrar()
+			}
+			
+			@Override
+			public void keyPressed(KeyEvent e) {				
+			}
+		});
+		
 		setVisible(true);
+	}
+	
+//	private void filtrar() { TODO
+//		// logica del filtro para la barra de busqueda y el combobox
+//	}
+	
+	// ficha de las peliculas (en el futuro --> ventana)
+	// se puede añadir algun dato mas
+	private void verFicha(Pelicula p) {
+		String s = p.getTitulo() + " "+ p.getAnyo()+ "\n"
+				+ "Director: "+ p.getDirector()+ "\n"
+				+ "Genero: "+ p.getGenero()+ "\n"
+				+ "Duración: "+ p.getDuracionTexto()+ "\n"
+				+ p.getSinopsis()+ "\n";
+		JOptionPane.showMessageDialog(null, s, "FICHA", JOptionPane.INFORMATION_MESSAGE);
 	}
 	
 	// metodo para guardar la peli que se seleccione a la bd
