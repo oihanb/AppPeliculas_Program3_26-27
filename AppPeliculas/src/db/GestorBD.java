@@ -592,7 +592,7 @@ public class GestorBD {
 	
 	//Metodo de Eneko, para saber que pelicula es la que mas tiempo lleva en MiLista
 	public static Pelicula getPeliculaMasAntigua(Usuario u, TipoLista tipo) {
-		String sql = "SELCT pelicula_id FROM entrada_lista "
+		String sql = "SELECT pelicula_id FROM entrada_lista "
 				+ "WHERE usuario_id = ? AND tipo = ? ORDER BY fecha ASC LIMIT 1";
 		try(Connection con = DriverManager.getConnection(CONNECTION_STRING);
 				PreparedStatement pst = con.prepareStatement(sql)){
