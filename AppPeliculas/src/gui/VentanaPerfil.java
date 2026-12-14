@@ -1,25 +1,33 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import db.GestorBD;
-import db.GestorDatos;
+import domain.Alquiler;
+import domain.Genero;
+import domain.TipoLista;
 import domain.Transaccion;
 import domain.Usuario;
 
@@ -29,30 +37,45 @@ public class VentanaPerfil extends JFrame{
 	private Usuario usuario;
 	private List<Transaccion> transacciones;
 	private DefaultTableModel modelo;
+	private JLabel lblSaldo;
 	private VentanaMenuPrincipal menu;
 		
 		public VentanaPerfil(VentanaMenuPrincipal menu) {
 			this.menu = menu;
 			this.usuario = menu.getUsuario();
-			this.transacciones = GestorDatos.getTransacciones(usuario);
 			this.transacciones = GestorBD.getTransacciones(usuario);
 			// las primeras las mas recientes
 			Collections.sort(transacciones);
 		
 		setTitle("Mi perfil");
-		setSize(700, 500);
+		setSize(900, 560);
 		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setLayout(new BorderLayout());
 		
 		JButton btnVolver = new JButton("Volver");
-		JPanel panelBoton= new JPanel(new FlowLayout(FlowLayout.LEFT));
+		JLabel lblTitulo = new JLabel("Mi perfil");
+		lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+
+		JPanel panelBoton = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
 		panelBoton.add(btnVolver);
+		panelBoton.add(lblTitulo);
+		JButton btnRecargar = new JButton("Recargar saldo");
+		panelBoton.add(btnRecargar);
 		JPanel panelNorte = new JPanel(new BorderLayout());
 		panelNorte.add(panelBoton, BorderLayout.NORTH);
 		panelNorte.add(crearPanelDatos(), BorderLayout.CENTER);
 		add(panelNorte, BorderLayout.NORTH);
-		add(tablaPeli(), BorderLayout.CENTER);
+		
+		
+		if(transacciones.isEmpty()) {
+			JLabel lblVacia = new JLabel("Aún no has comprado ni alquilado ninguna película", SwingConstants.CENTER);
+			lblVacia.setFont(new Font(Font.SANS_SERIF, Font.ITALIC, 16));
+			add(lblVacia, BorderLayout.CENTER);
+		}else {
+			add(tablaPeli(), BorderLayout.CENTER);
+		}
+		
 		add(panelEstadistica(), BorderLayout.SOUTH);
 		
 		
@@ -60,11 +83,41 @@ public class VentanaPerfil extends JFrame{
 			menu.mostrar();
 			dispose();
 		});
+		
+		btnRecargar.addActionListener(e -> {
+		    String texto = JOptionPane.showInputDialog(this, "¿Cuántos quieres añadir?");
+		    if (texto == null) {
+		        return;   // ha pulsado Cancelar
+		    }
+		    try {
+		        double cantidad = Double.parseDouble(texto.replace(",", "."));
+		        if (cantidad <= 0) {
+		            JOptionPane.showMessageDialog(this, "Introduce una cantidad mayor que 0");
+		            return;
+		        }
+		        int opcion = JOptionPane.showConfirmDialog(this,
+		        		String.format("¿Añadir %.2f € a tu saldo?", cantidad),
+		        		"Confirmar recarga", JOptionPane.YES_NO_OPTION);
+		        if(opcion != JOptionPane.YES_OPTION) {
+		        	return;
+		        }
+		        
+		        usuario.setSaldo(usuario.getSaldo() + cantidad);
+		        GestorBD.actualizarSaldo(usuario);
+		        actualizarSaldo();
+		    } catch (NumberFormatException ex) {
+		        JOptionPane.showMessageDialog(this, "Escribe un número válido");
+		    }
+		});
+		
+		Collections.sort(transacciones);
 	}
 	
 	private JPanel crearPanelDatos() {
 		JPanel panel = new JPanel(new GridLayout(4,2,5,5));
-		panel.setBorder(BorderFactory.createTitledBorder("Mis datos"));
+		panel.setBorder(BorderFactory.createCompoundBorder(
+		        BorderFactory.createEmptyBorder(0, 10, 0, 10),
+		        BorderFactory.createTitledBorder("Mis datos")));
 		
 		panel.add(new JLabel("Usuario: "));
 		panel.add(new JLabel(usuario.getUsername()));
@@ -76,64 +129,165 @@ public class VentanaPerfil extends JFrame{
 		panel.add(new JLabel(usuario.getFechaAlta().toString()));
 		
 		panel.add(new JLabel("Saldo: "));
-		panel.add(new JLabel(String.format("%.2f €", usuario.getSaldo())));
+		lblSaldo = new JLabel();
+		panel.add(lblSaldo);
+		actualizarSaldo();
 		
-		return panel;
-		
+		return panel;	
+	}
+	
+	private void actualizarSaldo() {
+		double saldo = usuario.getSaldo();
+		lblSaldo.setText(String.format("%.2f", saldo));
+		if(saldo < 5) {
+			lblSaldo.setForeground(Color.RED);
+		}else if(saldo < 20){
+			lblSaldo.setForeground(Color.ORANGE);
+		}else {
+			lblSaldo.setForeground(Color.GREEN);
+		}
 	}
 	
 	private JScrollPane tablaPeli() {
-		String[] columna = {"Pelicula", "Tipo", "Fecha", "Importe"};
-		modelo = new DefaultTableModel(columna, 0) {
-			private static final long serialVersionUID = 1L;
-			public boolean isCellEditable(int row, int column) {
-				return false;
-			}
-		};
-		
-		for(Transaccion t: transacciones) {
-			modelo.addRow(new Object[]{
-				t.getPelicula().getTitulo(),
-				t.getTipo(),
-				t.getFecha(),
-				String.format("%.2f €",t.getImporte())
-			});
-		}
-		JTable tabla = new JTable(modelo);
-		tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		return new JScrollPane(tabla);
+	    String[] columna = {"Película", "Tipo", "Fecha", "Días (Alquiladas)", "Importe"};
+	    modelo = new DefaultTableModel(columna, 0) {
+	        private static final long serialVersionUID = 1L;
+	        public boolean isCellEditable(int row, int column) {
+	            return false;
+	        }
+	    };
+	    
+	    //Dias del alquiler
+	    for (Transaccion t : transacciones) {
+	        String dias = "-";
+	        if (t instanceof Alquiler) {
+	            dias = String.valueOf(((Alquiler) t).getDias());
+	        }
+	        modelo.addRow(new Object[] {
+	            t.getPelicula().getTitulo(),
+	            t.getTipo(),
+	            t.getFecha(),
+	            dias,
+	            String.format("%.2f €", t.getImporte())
+	        });
+	    }
+
+	    JTable tabla = new JTable(modelo);
+	    tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+	    //Colores en la columna Tipo
+	    tabla.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
+	        private static final long serialVersionUID = 1L;
+
+	        @Override
+	        public Component getTableCellRendererComponent(JTable table, Object value,
+	                boolean isSelected, boolean hasFocus, int row, int column) {
+	            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+	            setHorizontalAlignment(SwingConstants.CENTER);
+
+	            if (!isSelected) {
+	                if (value.equals("Compra")) {
+	                    setForeground(Color.GREEN);
+	                } else {
+	                    setForeground(Color.BLUE);
+	                }
+	            }
+	            return this;
+	        }
+	    });
+
+	    JScrollPane scroll = new JScrollPane(tabla);
+	    scroll.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+	    return scroll;
 	}
 	
 	private JPanel panelEstadistica() {
 		int enPos = 0;
 		int alqui = 0;
-		double total = 0;
+		HashMap<Genero, Integer> generos = new HashMap<>();
+		double gastoCompras = 0;
+		double gastoAlquileres = 0;
+		int vistas = GestorBD.getLista(usuario, TipoLista.VISTAS).size();
+		int pendientes = GestorBD.getLista(usuario, TipoLista.PENDIENTES).size();
+		Transaccion masCara = null;
 		LocalDateTime ahora = LocalDateTime.now();
-		JTextArea gastos = new JTextArea(4, 20);
-		gastos.setEditable(false);
 		
 		for(Transaccion t: transacciones) {
 			if(t.getTipo().equals("Compra")) {
 				enPos++;
-			}else if(t.permiteVer(ahora)) {
-				alqui++;
+				gastoCompras += t.getImporte();
+			}else {
+				gastoAlquileres += t.getImporte();
+				if(t.permiteVer(ahora)) {
+					alqui++;
+				}
 			}
-			gastos.append(t.getPelicula().getTitulo() + "("+t.getTipo()+ "): "+ String.format("%.2f €", t.getImporte())+ "\n" );
-			total += t.getImporte();
+			if(masCara == null || t.getImporte()> masCara.getImporte()) {
+				masCara = t;
+			}
+			Genero g = t.getPelicula().getGenero();
+			if (generos.containsKey(g)) {
+			    generos.put(g, generos.get(g) + 1);
+			} else {
+			    generos.put(g, 1);
+			}
 		}
 		
-		JPanel contador = new JPanel(new GridLayout(1,2,10,10));
-		contador.add(new JLabel("Peliculas en posesion: " + enPos));
-		contador.add((new JLabel("Peliculas alquiladas: "+ alqui)));
+		double total = gastoAlquileres + gastoCompras;
 		
+		
+		String textCara = "---";
+		if(masCara !=null) {
+			textCara = masCara.getPelicula().getTitulo() + "( "+ String.format("%.2f", masCara.getImporte()) + " )";
+		}
+		
+		
+		String textGenero = "---";
+		Genero mejor = null;
+		int cont = 0;
+		for(Genero g:generos.keySet()) {
+			if(generos.get(g) > cont) {
+				cont = generos.get(g);
+				mejor = g;
+			}
+		}
+		if(mejor != null) {
+			textGenero = mejor + "( "+ cont + " )";
+		}
+		
+		
+		String textUltima = "---";
+		if(!transacciones.isEmpty()) {
+			Transaccion ultima = transacciones.get(0);
+			textUltima = ultima.getPelicula().getTitulo() + "( " + ultima.getFecha()+ " )";
+		}
+		
+		
+		
+		JPanel panel = new JPanel(new GridLayout(5, 2, 10, 5));
+		panel.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createEmptyBorder(5, 10, 10, 10),
+				BorderFactory.createTitledBorder("Estadísticas")));
+		
+		JLabel lblPos = new JLabel("Películas en posesión: " + enPos);
+		JLabel lblAlq = new JLabel("Peliculas en alquiler: " + alqui);
+		JLabel lblGastoCom = new JLabel(String.format("Gastado en compras: %.2f €", gastoCompras));
+		JLabel lblGastoAlq = new JLabel(String.format("Gastado en alquileres: %.2f €", gastoAlquileres));
 		JLabel lblTotal = new JLabel(String.format("Total gastado: %.2f €", total));
+		JLabel lblCara = new JLabel("Película más cara: " + textCara);
+		JLabel lblMasGen = new JLabel("Género más comprado: "+ textGenero);
+		JLabel lblUltimaOp = new JLabel("Ultima operación: "+ textUltima);
+		JLabel lblPeliV = new JLabel("Películas vistas: " + vistas);
+		JLabel lblPeliP = new JLabel("Películas pendientes: " + pendientes);
 		
-		JPanel panel = new JPanel(new BorderLayout());
-		panel.setBorder(BorderFactory.createTitledBorder("Estadisticas"));
-		panel.add(contador, BorderLayout.NORTH);
-		panel.add(lblTotal, BorderLayout.SOUTH);
-		panel.add(new JScrollPane(gastos), BorderLayout.CENTER);
-		
+		add(lblPos, panel);
+		add(lblAlq, panel);
+		add(lblGastoCom, panel);
+		add(lblGastoAlq, panel);
+		add(lblTotal, panel);
+		add(lblCara, panel);
+		add(lblMasGen, panel);
+		add(lblUltimaOp, panel);
 		return panel;
 	}
 	

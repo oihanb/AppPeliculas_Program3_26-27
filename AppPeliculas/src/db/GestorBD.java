@@ -623,6 +623,29 @@ public class GestorBD {
 	public static boolean puedeVer(Usuario u, Pelicula p) {
 		return comoPuedeVer(u, p) != null;
 	}
+	
+	
+	//Metodo de Eneko, para saber que pelicula es la que mas tiempo lleva en MiLista
+	public static Pelicula getPeliculaMasAntigua(Usuario u, TipoLista tipo) {
+		String sql = "SELCT pelicula_id FROM entrada_lista "
+				+ "WHERE usuario_id = ? AND tipo = ? ORDER BY fecha ASC LIMIT 1";
+		try(Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement pst = con.prepareStatement(sql)){
+			pst.setInt(1, u.getId());
+			pst.setString(2, tipo.toString());
+			ResultSet rs = pst.executeQuery();
+			if(rs.next()) {
+				return getPelicula(rs.getInt("pelicula_id"));
+			}
+		}catch(SQLException e) {
+			System.err.println("Error al buscar película más antigua: " + e.getMessage());
+		}
+		return null;
+	}
+	
+	
+	
+	
 
 	// ---------------------------------------------------------------
 	// PRUEBA: borra la BD, la crea otra vez y enseña lo que hay

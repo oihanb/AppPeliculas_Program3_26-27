@@ -1,19 +1,24 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
+import java.io.File;
 import java.util.HashMap;
 import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -21,6 +26,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -37,6 +43,17 @@ public class VentanaMiLista extends JFrame{
 	  private Usuario usuario;
 	  private List<Pelicula> peliculas;
 	  private JLabel lblGenero;
+	  private JPanel panelCentro;
+	  private CardLayout cardLayout;
+	  private JLabel lblAntigua;
+	  private JLabel lblPoster;
+	  private DefaultTableModel modelo;
+	  private JTable tabla;
+	  private JTextField txtBuscar;
+	  private JComboBox<String> cbGenero;
+	  private JLabel lblContador;
+	  private JLabel lblCorta;
+	  private JLabel lblLarga;
 	  
 	  
 	  public VentanaMiLista(Usuario usuario, List<Pelicula> peliculas){
@@ -44,22 +61,42 @@ public class VentanaMiLista extends JFrame{
 		  this.usuario = usuario;
 		  
 		  setTitle("Mi lista");
-		  setSize(700, 450);
+		  setSize(900, 560);
 		  setLocationRelativeTo(null);
 		  setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 		  setLayout(new BorderLayout());
 		  
 		  JButton btnVolver = new JButton("Volver");
-		  JLabel lblTitulo = new JLabel("Mi Lista");
+		  JLabel lblTitulo = new JLabel("Mi lista");
 		  lblTitulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
-		  JPanel panelNorte = new JPanel(new FlowLayout(FlowLayout.LEFT, 10 ,5));
-		  panelNorte.add(btnVolver);
-		  panelNorte.add(lblTitulo);
-		  add(panelNorte, BorderLayout.NORTH);
+		  lblContador = new JLabel("(" + peliculas.size() + ")");
+		  lblContador.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+		  JPanel pfiltros = crearFiltros();
+		  pfiltros.setAlignmentX(Component.LEFT_ALIGNMENT);
+		  JPanel pNorteComp = new JPanel(new BorderLayout());
+		  pNorteComp.setBorder(BorderFactory.createEmptyBorder(0,15,0,15));
+		  JPanel panelNorte = new JPanel(new  GridLayout(2, 1));
+		  JPanel pArriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+		  pArriba.add(btnVolver);
+		  pArriba.add(lblTitulo);
+		  pArriba.add(lblContador);
+		  panelNorte.add(pArriba);
+		  panelNorte.add(pfiltros);
+		  pNorteComp.add(panelNorte);
+		  pNorteComp.add(leyenda(), BorderLayout.EAST);
+		  add(pNorteComp, BorderLayout.NORTH);
 		  btnVolver.addActionListener(e -> dispose());
 		  
-		  String[] columnas = {"Título", "Género", "Duración", "Valoración"};
-		  DefaultTableModel modelo= new DefaultTableModel(columnas, 0) {
+		  lblPoster = new JLabel("Sin imagen", SwingConstants.CENTER);
+		  Dimension tam = new Dimension(120, 170);
+		  lblPoster.setPreferredSize(tam);
+		  lblPoster.setMinimumSize(tam);
+		  lblPoster.setMaximumSize(tam);
+		  lblPoster.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+		  lblPoster.setAlignmentX(Component.LEFT_ALIGNMENT);
+		  
+		  String[] columnas = {"Título", "Género", "Duración", "Valoración", "Vista"};
+		  modelo= new DefaultTableModel(columnas, 0) {
 			  private static final long serialVersionUID = 1L;
 			  
 			  public boolean isCellEditable(int row, int column) {
@@ -78,7 +115,7 @@ public class VentanaMiLista extends JFrame{
 			  }
 		  };
 		  
-		  JTable tabla = new JTable(modelo);
+		  tabla = new JTable(modelo);
 		  tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		  tabla.setAutoCreateRowSorter(true);
 		  
@@ -86,7 +123,7 @@ public class VentanaMiLista extends JFrame{
 		  tabla.getColumnModel().getColumn(2).setCellRenderer(new DefaultTableCellRenderer() {
 			    private static final long serialVersionUID = 1L;
 
-			    @Override
+			    
 			    public Component getTableCellRendererComponent(JTable table, Object value,
 			            boolean isSelected, boolean hasFocus, int row, int column) {
 			        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
@@ -112,13 +149,18 @@ public class VentanaMiLista extends JFrame{
 		  tabla.getColumnModel().getColumn(3).setCellRenderer(new DefaultTableCellRenderer() {
 			    private static final long serialVersionUID = 1L;
 
-			    @Override
+			    
 			    public Component getTableCellRendererComponent(JTable table, Object value,
 			            boolean isSelected, boolean hasFocus, int row, int column) {
 			        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
 			        double nota = (Double) value;
-			        setText(nota == 0 ? "-" : String.format("%.1f", nota));
+			        if(nota == 0) {
+			        	setText("-");
+			        }else {
+			        	String.format("%.1f", nota);
+			        }
+			        
 			        setHorizontalAlignment(SwingConstants.CENTER);
 
 			        if (!isSelected) {
@@ -136,31 +178,97 @@ public class VentanaMiLista extends JFrame{
 			    }
 			});
 		  
+		  tabla.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+			    private static final long serialVersionUID = 1L;
+
+			    @Override
+			    public Component getTableCellRendererComponent(JTable table, Object value,
+			            boolean isSelected, boolean hasFocus, int row, int column) {
+			        super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+			        setHorizontalAlignment(SwingConstants.CENTER);
+			        
+			        if(!isSelected) {
+			        	if(value.equals("V")) {
+			        		setForeground(Color.BLUE);
+			        		setBackground(Color.WHITE);
+			        	}else {
+			        		setForeground(Color.BLACK);
+			        	}
+			        }
+			        return this;
+			    }
+		  });
+		  
 		  
 		  JScrollPane marg = new JScrollPane(tabla);
-		  marg.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 0)); 
-		  add(marg, BorderLayout.CENTER);
+		  marg.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 0)); 
+		  
+		  JLabel lblVacia = new JLabel("Aún no se ha guardado ninguna película", SwingConstants.CENTER);
+		  lblVacia.setFont(new Font(Font.SANS_SERIF, Font.ITALIC, 16));
+		  
+		  cardLayout = new CardLayout();
+		  panelCentro =new JPanel(cardLayout);
+		  panelCentro.add(marg,"TABLA");
+		  panelCentro.add(lblVacia, "VACIA");
+		  add(panelCentro, BorderLayout.CENTER);
 		  
 		  JButton btnFicha = new JButton("Ficha");
 		  JButton btnMasTarde = new JButton("Ver más tarde");
 		  JButton btnQuitar = new JButton("Quitar");
+		  JButton btnVista = new JButton("Vista/No vista");
 		  
-		  JPanel panelBotones = new JPanel(new GridLayout(3,1,5,5));
+		  JPanel panelBotones = new JPanel(new GridLayout(4,1,5,5));
 		  panelBotones.add(btnFicha);
 		  panelBotones.add(btnMasTarde);
 		  panelBotones.add(btnQuitar);
+		  panelBotones.add(btnVista);
 		  
 		  JPanel panelEste = new JPanel(new BorderLayout());
-		  panelEste.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
-		  panelEste.add(panelBotones, BorderLayout.NORTH);
+		  panelEste.setBorder(BorderFactory.createEmptyBorder(30,10,10,15));
+		  JPanel columna= new JPanel();
+		  columna.setLayout(new BoxLayout(columna, BoxLayout.Y_AXIS));
+		  panelBotones.setAlignmentX(Component.LEFT_ALIGNMENT);
+		  columna.add(panelBotones);
+		  columna.add(Box.createVerticalStrut(40));
+		  columna.add(lblPoster);
+		  
+		  panelEste.add(columna, BorderLayout.NORTH);
 		  add(panelEste, BorderLayout.EAST);
 		  
 		  
+		  
 		  for(Pelicula p : peliculas) {
+			  String vista = "";
+			  if(GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
+				  vista = "V";
+			  }				  
 			  modelo.addRow(new Object[] {
-					  p.getTitulo(), p.getGenero().toString(), p.getDuracionMin(), GestorBD.getNotaMedia(p)
+					  p.getTitulo(), p.getGenero().toString(), p.getDuracionMin(), GestorBD.getNotaMedia(p),
+					   vista
 			  });
 		  }
+		  
+		  
+		  tabla.getSelectionModel().addListSelectionListener(e -> {
+			    if (e.getValueIsAdjusting()) {
+			        return;
+			    }
+			    int fila = tabla.getSelectedRow();
+			    if (fila == -1) {
+			        lblPoster.setIcon(null);
+			        lblPoster.setText("Sin imagen");
+			        return;
+			    }
+			    fila = tabla.convertRowIndexToModel(fila);
+			    ImageIcon icono = cargarPoster(peliculas.get(fila));
+			    if (icono == null) {
+			        lblPoster.setIcon(null);
+			        lblPoster.setText("Sin imagen");
+			    } else {
+			        lblPoster.setText("");
+			        lblPoster.setIcon(icono);
+			    }
+			});
 		  
 		  btnQuitar.addActionListener(e ->{
 			  int fila = tabla.getSelectedRow();
@@ -169,11 +277,21 @@ public class VentanaMiLista extends JFrame{
 				  return;				  
 			  }
 			  fila = tabla.convertRowIndexToModel(fila);
+			  Pelicula p = peliculas.get(fila);
+			  int opcion = JOptionPane.showConfirmDialog(this, 
+					  "¿Quitar \""+ p.getTitulo()+ "\"de Mi lista?",
+					  "Confirmar", JOptionPane.YES_NO_OPTION);
+			  if(opcion != JOptionPane.YES_OPTION) {
+				  return;
+			  }
+			  
 			// se quita de la BD y luego de la tabla
 			  GestorBD.quitarDeLista(usuario, peliculas.get(fila), TipoLista.GUARDADAS);
 			  peliculas.remove(fila);
 			  modelo.removeRow(fila);
 			  lblGenero.setText(generoMasGuardado());
+			  lblAntigua.setText(masAntigua());
+			  actualizarVista();
 		  });
 		  
 		  btnMasTarde.addActionListener(e -> {
@@ -191,6 +309,8 @@ public class VentanaMiLista extends JFrame{
 			    modelo.removeRow(fila);
 			    JOptionPane.showMessageDialog(this, "\"" + p.getTitulo() + "\" movida a Pendientes");
 			    lblGenero.setText(generoMasGuardado());
+			    lblAntigua.setText(masAntigua());
+			    actualizarVista();
 			});
 		  
 		  btnFicha.addActionListener(e -> {
@@ -205,14 +325,46 @@ public class VentanaMiLista extends JFrame{
 			  "Ficha", JOptionPane.INFORMATION_MESSAGE);
 			});
 		  
+		  btnVista.addActionListener(e ->{
+			  int fila = tabla.getSelectedRow();
+			  if(fila ==-1) {
+				  JOptionPane.showMessageDialog(this, "Sellecciona una película primero");
+				  return;
+			  }
+			  fila = tabla.convertRowIndexToModel(fila);
+			  Pelicula p = peliculas.get(fila);
+			  
+			  if(GestorBD.estaEnLista(usuario, p, TipoLista.VISTAS)) {
+				  GestorBD.quitarDeLista(usuario, p, TipoLista.VISTAS);
+				  modelo.setValueAt("", fila, 4);
+			  }else {
+				  GestorBD.anadirALista(usuario, p, TipoLista.VISTAS);
+				  modelo.setValueAt("V", fila, 4);
+			  }
+		  });
+		  
 		  lblGenero = new JLabel(generoMasGuardado());
 		  lblGenero.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+		  lblAntigua = new JLabel(masAntigua());
+		  lblAntigua.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+		  lblCorta = new JLabel(durMasLarga(false));
+		  lblCorta.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+		  lblLarga = new JLabel(durMasLarga(true));
+		  lblLarga.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+
+		  
+		  
+		  JPanel pAntigua = new JPanel(new GridLayout(2,2,10,5));
+		  pAntigua.add(lblGenero);
+		  pAntigua.add(lblCorta);
+		  pAntigua.add(lblAntigua);	  
+		  pAntigua.add(lblLarga);
 		  
 		  JPanel panelSur = new JPanel(new BorderLayout());
-		  panelSur.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-		  panelSur.add(lblGenero, BorderLayout.WEST);
-		  panelSur.add(leyenda(), BorderLayout.EAST);
+		  panelSur.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+		  panelSur.add(pAntigua, BorderLayout.WEST);
 		  add(panelSur, BorderLayout.SOUTH);
+		  actualizarVista();
 	  }
 	  
 	  private String generoMasGuardado() {
@@ -221,7 +373,12 @@ public class VentanaMiLista extends JFrame{
 		  }
 		  HashMap<Genero, Integer> contador = new HashMap<>();
 		  for(Pelicula p : peliculas) {
-			  contador.put(p.getGenero(), contador.getOrDefault(p.getGenero(), 0) + 1);
+			  Genero g = p.getGenero();
+			  if(contador.containsKey(g)) {
+				  contador.put(g, contador.get(g)+1);
+			  }else {
+				  contador.put(g, 1);
+			  }
 		  }
 		  
 		  Genero mejor = null;
@@ -235,12 +392,38 @@ public class VentanaMiLista extends JFrame{
 		  return "Género mas guardado: " + mejor + " ("+max+")";
 	  }
 	  
+	  private void actualizarVista() {
+		  if(peliculas.isEmpty()) {
+			  cardLayout.show(panelCentro, "VACIA");
+		  }else {
+			  cardLayout.show(panelCentro,  "TABLA");
+		  }
+	  }
+	  
+	  private String masAntigua() {
+		  Pelicula p = GestorBD.getPeliculaMasAntigua(usuario, TipoLista.GUARDADAS);
+		  if(p==null) {
+			  return "Más tiempo: ---";
+		  }
+		  return "Más tiempo: " + p.getTitulo();
+	  }
+	  
+	  private ImageIcon cargarPoster(Pelicula p) {
+		    File f = new File("resources/img/" + p.getId() + ".jpg");
+		    if (!f.exists()) {
+		        return null;
+		    }
+		    Image img = new ImageIcon(f.getPath()).getImage()
+		            .getScaledInstance(150, 170, Image.SCALE_SMOOTH);
+		    return new ImageIcon(img);
+		}
+	  
 	  private JPanel leyenda() {
 		    JPanel pLeyenda = new JPanel();
 		    pLeyenda.setLayout(new BoxLayout(pLeyenda, BoxLayout.Y_AXIS));
 		    pLeyenda.setBorder(BorderFactory.createCompoundBorder(
 		            BorderFactory.createTitledBorder("Leyenda"),
-		            BorderFactory.createEmptyBorder(2, 8, 2, 8)));
+		            BorderFactory.createEmptyBorder(0, 0, 0, 0)));
 
 		    
 		    JPanel filaDur = new JPanel(new GridLayout(1, 4, 6, 0));
@@ -284,6 +467,47 @@ public class VentanaMiLista extends JFrame{
 		    l.setPreferredSize(new Dimension(60, 22));
 		    return l;
 		}
+	  
+	  private JPanel crearFiltros() {
+		    txtBuscar = new JTextField(12);
+		    cbGenero = new JComboBox<String>();
+		    cbGenero.addItem("Todos");
+		    for (Genero g : Genero.values()) {
+		        cbGenero.addItem(g.toString());
+		    }
+
+		    JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		    JLabel lblNombre = new JLabel("Nombre: ");
+		    panel.add(lblNombre);
+		    panel.add(txtBuscar);
+		    JLabel lblGen = new JLabel("Genero: ");
+		    panel.add(lblGen);
+		    panel.add(cbGenero);
+		    return panel;
+		}
+	  
+	  private String durMasLarga(boolean larga) {
+		  String etiqueta;
+		  if (larga) {
+		      etiqueta = "Más larga: ";
+		  } else {
+		      etiqueta = "Más corta: ";
+		  }
+		    if (peliculas.isEmpty()) {
+		        return etiqueta + "---";
+		    }
+		    Pelicula elegida = peliculas.get(0);
+		    for (Pelicula p : peliculas) {
+		        if (larga && p.getDuracionMin() > elegida.getDuracionMin()) {
+		            elegida = p;
+		        }
+		        if (!larga && p.getDuracionMin() < elegida.getDuracionMin()) {
+		            elegida = p;
+		        }
+		    }
+		    return etiqueta + elegida.getTitulo() + " (" + elegida.getDuracionTexto() + ")";
+		}
+	  
 	  
 	  
 	  public static void main(String[] args) {
