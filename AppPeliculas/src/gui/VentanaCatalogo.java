@@ -289,13 +289,13 @@ public class VentanaCatalogo extends JFrame {
 		int fila = tabla.getSelectedRow();
 		if(fila == -1) {
 			JOptionPane.showMessageDialog(null, "elige una pelicula");
-		}
-		Pelicula p = modelo.getPelicula(fila);
-		if(GestorBD.anadirALista(usuario, p, tipo)) {
-			JOptionPane.showMessageDialog(null, p.getTitulo()+ " pelicula añadida a "+ nomLista);
 		}else {
-			JOptionPane.showMessageDialog(null, p.getTitulo()+ " esta pelicula ya estaba en "+ nomLista);
-
+			Pelicula p = modelo.getPelicula(fila);
+			if(GestorBD.anadirALista(usuario, p, tipo)) {
+				JOptionPane.showMessageDialog(null, p.getTitulo()+ " pelicula añadida a "+ nomLista);
+			}else {
+				JOptionPane.showMessageDialog(null, p.getTitulo()+ " esta pelicula ya estaba en "+ nomLista);
+			}
 		}
 	}
 
